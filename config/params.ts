@@ -110,6 +110,14 @@ export const TCO_HORIZONS = {
   threeYearMonths: 36,
 } as const;
 
+/** Decision thresholds used by `/lib/recommend.ts` rule evaluation. */
+export const RECOMMENDATION_PARAMS = {
+  /** Traffic is considered bursty when peak RPS / average RPS > 3. */
+  burstyPeakToAvgRatio: 3,
+  /** Maximum user count considered "few users" for off-the-shelf SaaS. */
+  fewUsersThreshold: 50,
+} as const;
+
 /** Safe validation bounds for user inputs and API requests. */
 export const INPUT_LIMITS = {
   baseRps: { min: 1, max: 10_000 },
