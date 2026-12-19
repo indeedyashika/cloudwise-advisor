@@ -12,6 +12,7 @@
 
 import { neon } from "@neondatabase/serverless";
 import { INPUT_LIMITS } from "@/config/params";
+import type { BreakEvenResult } from "./breakeven";
 import type { AllModelsCost } from "./cost";
 import type { ElasticityResult } from "./elasticity";
 import type { RecommendationInput, RecommendationResult } from "./recommend";
@@ -21,6 +22,7 @@ export interface EstimateResult {
   recommendation: RecommendationResult;
   costs: AllModelsCost;
   elasticity: ElasticityResult;
+  breakEven?: BreakEvenResult;
 }
 
 /** Typed row from the Neon Postgres `scenarios` table. */

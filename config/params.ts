@@ -104,10 +104,11 @@ export const RATE_CARD = {
   },
 } as const;
 
-/** Horizon multipliers used for 1-year and 3-year Total Cost of Ownership. */
+/** Horizon multipliers used for 1-year, 3-year TCO, and 48-month break-even. */
 export const TCO_HORIZONS = {
   oneYearMonths: 12,
   threeYearMonths: 36,
+  breakEvenHorizonMonths: 48,
 } as const;
 
 /** Decision thresholds used by `/lib/recommend.ts` rule evaluation. */

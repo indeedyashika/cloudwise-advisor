@@ -11,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 import { RATE_CARD } from "@/config/params";
+import { calculateBreakEven } from "@/lib/breakeven";
 import { calculateAllModelCosts } from "@/lib/cost";
 import { simulateElasticity } from "@/lib/elasticity";
 import { recommendModels } from "@/lib/recommend";
@@ -46,12 +47,14 @@ export async function POST(request: Request) {
     cheapestVm.capacityRps,
     cheapestVm.hourlyRateInr
   );
+  const breakEven = calculateBreakEven(workload, costs);
 
   return NextResponse.json(
     {
       recommendation,
       costs,
       elasticity,
+      breakEven,
     },
     { status: 200 }
   );

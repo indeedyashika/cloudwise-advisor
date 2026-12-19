@@ -11,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 import { RATE_CARD } from "@/config/params";
+import { calculateBreakEven } from "@/lib/breakeven";
 import { calculateAllModelCosts } from "@/lib/cost";
 import {
   isDatabaseConfigured,
@@ -102,8 +103,9 @@ export async function POST(request: Request) {
     cheapestVm.capacityRps,
     cheapestVm.hourlyRateInr
   );
+  const breakEven = calculateBreakEven(workload, costs);
 
-  const result: EstimateResult = { recommendation, costs, elasticity };
+  const result: EstimateResult = { recommendation, costs, elasticity, breakEven };
 
   try {
     const scenario = await saveScenario(name, workload, result);

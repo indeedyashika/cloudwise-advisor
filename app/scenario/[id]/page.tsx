@@ -10,9 +10,11 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import BreakEvenChart from "@/components/BreakEvenChart";
 import CostComparisonTable from "@/components/CostComparisonTable";
 import ElasticityChart from "@/components/ElasticityChart";
 import RecommendationBanner from "@/components/RecommendationBanner";
+import { calculateBreakEven } from "@/lib/breakeven";
 import { getScenarioById, isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +41,8 @@ export default async function SavedScenarioDetailPage({
 
   const { workload, result } = scenario;
   const peakRps = Math.max(...workload.hourlyRps, 0);
+  const breakEven =
+    result.breakEven ?? calculateBreakEven(workload, result.costs);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -128,6 +132,7 @@ export default async function SavedScenarioDetailPage({
           defaultTier={result.costs.onDemandIaaS.vmSize}
           initialElasticity={result.elasticity}
         />
+        <BreakEvenChart breakEven={breakEven} />
       </main>
     </div>
   );

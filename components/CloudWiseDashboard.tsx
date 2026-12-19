@@ -13,6 +13,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { INPUT_LIMITS, WORKLOAD_TEMPLATES } from "@/config/params";
+import type { BreakEvenResult } from "@/lib/breakeven";
 import type { AllModelsCost } from "@/lib/cost";
 import type { ElasticityResult } from "@/lib/elasticity";
 import type {
@@ -24,6 +25,7 @@ import {
   type WorkloadFormDraft,
   type WorkloadFormErrors,
 } from "@/lib/validation";
+import BreakEvenChart from "./BreakEvenChart";
 import CostComparisonTable from "./CostComparisonTable";
 import ElasticityChart from "./ElasticityChart";
 import RateCardReference from "./RateCardReference";
@@ -48,6 +50,7 @@ interface AnalysisOutput {
   recommendation: RecommendationResult;
   costs: AllModelsCost;
   elasticity: ElasticityResult;
+  breakEven: BreakEvenResult;
 }
 
 export default function CloudWiseDashboard() {
@@ -96,6 +99,7 @@ export default function CloudWiseDashboard() {
         recommendation: data.recommendation,
         costs: data.costs,
         elasticity: data.elasticity,
+        breakEven: data.breakEven,
       });
     } catch {
       setApiError("Network error while contacting /api/estimate.");
@@ -275,6 +279,7 @@ export default function CloudWiseDashboard() {
               defaultTier={analysis.costs.onDemandIaaS.vmSize}
               initialElasticity={analysis.elasticity}
             />
+            <BreakEvenChart breakEven={analysis.breakEven} />
           </div>
         ) : (
           <section className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center">
