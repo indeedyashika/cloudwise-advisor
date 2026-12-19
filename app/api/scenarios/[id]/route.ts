@@ -6,6 +6,7 @@
  * UUID is malformed or no matching row exists in Neon Postgres.
  */
 
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import {
   deleteScenario,
@@ -82,6 +83,8 @@ export async function DELETE(
         { status: 404 }
       );
     }
+    revalidatePath("/scenarios");
+    revalidatePath("/compare");
     return NextResponse.json({ deleted: true, id }, { status: 200 });
   } catch (error) {
     console.error("DELETE /api/scenarios/[id] failed:", error);

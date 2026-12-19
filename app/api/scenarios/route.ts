@@ -9,6 +9,7 @@
  * Stateless — nothing is written to disk.
  */
 
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { RATE_CARD } from "@/config/params";
 import { calculateBreakEven } from "@/lib/breakeven";
@@ -117,6 +118,8 @@ export async function POST(request: Request) {
 
   try {
     const scenario = await saveScenario(name, workload, result);
+    revalidatePath("/scenarios");
+    revalidatePath("/compare");
     return NextResponse.json({ scenario }, { status: 201 });
   } catch (error) {
     console.error("POST /api/scenarios failed:", error);

@@ -103,6 +103,11 @@ export default function AppHeader({
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={
+                      item.href === "/scenarios" || item.href === "/compare"
+                        ? false
+                        : undefined
+                    }
                     className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                       active
                         ? "bg-ink text-surface"

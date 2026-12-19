@@ -7,6 +7,7 @@
  * a geometric SVG empty state when no pair is selected yet.
  */
 
+import { unstable_noStore as noStore } from "next/cache";
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
 import CompareSelector from "@/components/CompareSelector";
@@ -26,6 +27,7 @@ import {
 import { formatHour, formatInr } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 function formatSignedInr(diff: number): string {
   if (diff === 0) return formatInr(0);
@@ -45,6 +47,7 @@ export default async function ComparePage({
 }: {
   searchParams: { a?: string; b?: string };
 }) {
+  noStore();
   const idA = typeof searchParams.a === "string" ? searchParams.a : "";
   const idB = typeof searchParams.b === "string" ? searchParams.b : "";
 

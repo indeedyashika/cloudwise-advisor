@@ -6,6 +6,7 @@
  * name, date, and cheapest option pill), plus a geometric SVG empty state.
  */
 
+import { unstable_noStore as noStore } from "next/cache";
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
 import { Card, EmptyIllustration } from "@/components/ui";
@@ -18,6 +19,7 @@ import {
 import { formatInr } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 function getCheapestSummary(scenario: ScenarioRecord): {
   label: string;
@@ -49,6 +51,7 @@ function getCheapestSummary(scenario: ScenarioRecord): {
 }
 
 export default async function ScenariosListPage() {
+  noStore();
   const dbConfigured = isDatabaseConfigured();
   let scenarios: ScenarioRecord[] = [];
   let loadError: string | null = null;

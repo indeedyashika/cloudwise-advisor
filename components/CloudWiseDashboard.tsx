@@ -16,6 +16,7 @@
  */
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Card, StatPill } from "@/components/ui";
 import { INPUT_LIMITS, RATE_CARD, WORKLOAD_TEMPLATES } from "@/config/params";
@@ -89,6 +90,7 @@ function findCheapestOption(costs: AllModelsCost, mixedIaaS: MixedIaaSResult) {
 }
 
 export default function CloudWiseDashboard() {
+  const router = useRouter();
   const [draft, setDraft] = useState<WorkloadFormDraft>(INITIAL_DRAFT);
   const [errors, setErrors] = useState<WorkloadFormErrors>(EMPTY_ERRORS);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -182,6 +184,7 @@ export default function CloudWiseDashboard() {
         return;
       }
       setSavedId(data.scenario.id);
+      router.refresh();
     } catch {
       setSaveError("Network error while saving scenario.");
     } finally {
