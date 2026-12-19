@@ -176,8 +176,13 @@ export default function CostComparisonTable({
       </div>
 
       {/* Recharts Total Monthly Cost Bar Chart */}
-      <div className="mb-6 h-56 w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <div
+        role="figure"
+        aria-label="Bar chart comparing 30-day total monthly cost in INR across On-Demand IaaS, Reserved IaaS, PaaS, SaaS, On-Premises, and Mixed IaaS"
+        title="Monthly cost comparison across cloud and on-premises options"
+        className="mb-6 h-56 w-full min-w-0"
+      >
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart
             data={chartData}
             margin={{ top: 10, right: 12, left: 4, bottom: 4 }}

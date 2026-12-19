@@ -116,7 +116,7 @@ export default function ResultsGrid({
 
       {/* Row 3: Elasticity Card + Circular Waste Gauge Card */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-8">
+        <div className="min-w-0 xl:col-span-8">
           <ElasticityChart
             hourlyRps={hourlyRps}
             defaultTier={costs.onDemandIaaS.vmSize}
@@ -124,7 +124,7 @@ export default function ResultsGrid({
             onSimulationChange={setActiveElasticity}
           />
         </div>
-        <div className="xl:col-span-4">
+        <div className="min-w-0 xl:col-span-4">
           <WasteGaugeCard elasticity={activeElasticity} />
         </div>
       </div>

@@ -189,8 +189,13 @@ export default function ElasticityChart({
       </div>
 
       {/* Recharts ComposedChart */}
-      <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <div
+        role="figure"
+        aria-label={`24-hour elasticity chart for ${tier.label} showing fixed peak capacity, needed instances, provisioned instances with 1-hour scale-up delay, and ${sim.breachHours.length} SLA breach hours`}
+        title={`24-hour elasticity and SLA breach simulation (${tier.label})`}
+        className="h-64 w-full min-w-0"
+      >
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart
             data={data}
             margin={{ top: 10, right: 16, left: -10, bottom: 4 }}

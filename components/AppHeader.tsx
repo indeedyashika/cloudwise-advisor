@@ -71,6 +71,7 @@ export default function AppHeader({
                 <button
                   type="button"
                   onClick={onSaveClick}
+                  aria-label="Save current CloudWise scenario"
                   className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
                 >
                   Save scenario
@@ -78,6 +79,7 @@ export default function AppHeader({
               ) : (
                 <Link
                   href="/#save-scenario"
+                  aria-label="Go to save scenario section"
                   className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
                 >
                   Save scenario
@@ -118,6 +120,7 @@ export default function AppHeader({
               <button
                 type="button"
                 onClick={onSaveClick}
+                aria-label="Save current CloudWise scenario"
                 className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
               >
                 Save scenario
@@ -125,6 +128,7 @@ export default function AppHeader({
             ) : (
               <Link
                 href="/#save-scenario"
+                aria-label="Go to save scenario section"
                 className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
               >
                 Save scenario
@@ -146,6 +150,7 @@ export default function AppHeader({
           href="/health"
           target="_blank"
           rel="noreferrer"
+          aria-label="Check CloudWise API health endpoint"
           className="rounded-full bg-peach px-3.5 py-1 text-[11px] font-bold text-accent transition hover:bg-accent hover:text-surface"
         >
           /health

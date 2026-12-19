@@ -324,8 +324,9 @@ export default function WorkloadForm({
             </span>
           </div>
 
-          {/* 24 Draggable Bars on Peach Tracks */}
-          <div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-1 select-none">
+          {/* 24 Draggable Bars on Peach Tracks (scroll-safe at 375px) */}
+          <div className="no-scrollbar overflow-x-auto pb-1">
+            <div className="grid min-w-[272px] grid-cols-[repeat(24,minmax(0,1fr))] gap-0.5 select-none sm:gap-1">
             {draft.hourlyRps.map((rawVal, hour) => {
               const numVal = numericHours[hour];
               const pct = Math.max(
@@ -395,6 +396,7 @@ export default function WorkloadForm({
                 </div>
               );
             })}
+            </div>
           </div>
 
           {/* Synchronized Numeric Input for the Selected Bar */}

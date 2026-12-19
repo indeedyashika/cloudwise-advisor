@@ -168,7 +168,7 @@ export default function CloudWiseDashboard() {
       <main className="mx-auto max-w-6xl space-y-6 px-5 pt-6 sm:px-8">
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Left Column: Workload Form Card */}
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <WorkloadForm
               draft={draft}
               errors={errors}
@@ -189,7 +189,7 @@ export default function CloudWiseDashboard() {
           </div>
 
           {/* Right Column: Results, Save Bar & Charts */}
-          <div className="space-y-6 lg:col-span-7">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
             {apiError && (
               <div className="rounded-card bg-danger-tint px-6 py-4 text-sm font-semibold text-danger">
                 {apiError}

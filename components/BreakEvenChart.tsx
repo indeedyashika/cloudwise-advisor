@@ -72,8 +72,13 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
       </div>
 
       {/* Recharts 48-Month Cumulative Line Chart */}
-      <div className="h-72 w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <div
+        role="figure"
+        aria-label={`48-month cumulative break-even line chart comparing On-Premises against ${breakEven.cheapestCloudLabel}. ${breakEven.summarySentence}`}
+        title="48-month On-Premises vs cheapest cloud cumulative cost break-even"
+        className="h-72 w-full min-w-0"
+      >
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart
             data={breakEven.points}
             margin={{ top: 12, right: 20, left: 8, bottom: 4 }}

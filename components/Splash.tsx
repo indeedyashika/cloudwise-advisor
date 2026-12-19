@@ -76,7 +76,9 @@ export default function Splash() {
 
   return (
     <div
-      role="presentation"
+      role="dialog"
+      aria-modal="false"
+      aria-label="CloudWise intro animation. Click or press any key to skip."
       onClick={dismiss}
       className="fixed inset-0 z-50 cursor-pointer overflow-hidden select-none"
     >
