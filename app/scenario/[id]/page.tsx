@@ -16,6 +16,7 @@ import ElasticityChart from "@/components/ElasticityChart";
 import RecommendationBanner from "@/components/RecommendationBanner";
 import { calculateBreakEven } from "@/lib/breakeven";
 import { getScenarioById, isDatabaseConfigured } from "@/lib/db";
+import { calculateOptimalMixedIaaS } from "@/lib/mixed";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,8 @@ export default async function SavedScenarioDetailPage({
   const peakRps = Math.max(...workload.hourlyRps, 0);
   const breakEven =
     result.breakEven ?? calculateBreakEven(workload, result.costs);
+  const mixedIaaS =
+    result.mixedIaaS ?? calculateOptimalMixedIaaS(workload, result.costs);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -126,7 +129,7 @@ export default async function SavedScenarioDetailPage({
 
         {/* Full Saved Analysis */}
         <RecommendationBanner recommendation={result.recommendation} />
-        <CostComparisonTable costs={result.costs} />
+        <CostComparisonTable costs={result.costs} mixedIaaS={mixedIaaS} />
         <ElasticityChart
           hourlyRps={workload.hourlyRps}
           defaultTier={result.costs.onDemandIaaS.vmSize}

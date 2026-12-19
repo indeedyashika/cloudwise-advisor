@@ -16,6 +16,7 @@ import { INPUT_LIMITS, WORKLOAD_TEMPLATES } from "@/config/params";
 import type { BreakEvenResult } from "@/lib/breakeven";
 import type { AllModelsCost } from "@/lib/cost";
 import type { ElasticityResult } from "@/lib/elasticity";
+import type { MixedIaaSResult } from "@/lib/mixed";
 import type {
   RecommendationInput,
   RecommendationResult,
@@ -51,6 +52,7 @@ interface AnalysisOutput {
   costs: AllModelsCost;
   elasticity: ElasticityResult;
   breakEven: BreakEvenResult;
+  mixedIaaS: MixedIaaSResult;
 }
 
 export default function CloudWiseDashboard() {
@@ -100,6 +102,7 @@ export default function CloudWiseDashboard() {
         costs: data.costs,
         elasticity: data.elasticity,
         breakEven: data.breakEven,
+        mixedIaaS: data.mixedIaaS,
       });
     } catch {
       setApiError("Network error while contacting /api/estimate.");
@@ -273,7 +276,10 @@ export default function CloudWiseDashboard() {
             </section>
 
             <RecommendationBanner recommendation={analysis.recommendation} />
-            <CostComparisonTable costs={analysis.costs} />
+            <CostComparisonTable
+              costs={analysis.costs}
+              mixedIaaS={analysis.mixedIaaS}
+            />
             <ElasticityChart
               hourlyRps={analysis.workload.hourlyRps}
               defaultTier={analysis.costs.onDemandIaaS.vmSize}

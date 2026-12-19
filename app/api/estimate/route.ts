@@ -14,6 +14,7 @@ import { RATE_CARD } from "@/config/params";
 import { calculateBreakEven } from "@/lib/breakeven";
 import { calculateAllModelCosts } from "@/lib/cost";
 import { simulateElasticity } from "@/lib/elasticity";
+import { calculateOptimalMixedIaaS } from "@/lib/mixed";
 import { recommendModels } from "@/lib/recommend";
 import { validateWorkloadJson } from "@/lib/validation";
 
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     cheapestVm.hourlyRateInr
   );
   const breakEven = calculateBreakEven(workload, costs);
+  const mixedIaaS = calculateOptimalMixedIaaS(workload, costs);
 
   return NextResponse.json(
     {
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
       costs,
       elasticity,
       breakEven,
+      mixedIaaS,
     },
     { status: 200 }
   );

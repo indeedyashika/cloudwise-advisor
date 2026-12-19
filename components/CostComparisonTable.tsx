@@ -11,9 +11,11 @@
 import { RATE_CARD } from "@/config/params";
 import type { AllModelsCost, OptionCost } from "@/lib/cost";
 import { formatInr } from "@/lib/format";
+import type { MixedIaaSResult } from "@/lib/mixed";
 
 interface CostComparisonTableProps {
   costs: AllModelsCost;
+  mixedIaaS?: MixedIaaSResult;
 }
 
 interface CostRow {
@@ -25,6 +27,7 @@ interface CostRow {
 
 export default function CostComparisonTable({
   costs,
+  mixedIaaS,
 }: CostComparisonTableProps) {
   const odVmLabel = RATE_CARD.vm[costs.onDemandIaaS.vmSize].label;
   const resVmLabel = RATE_CARD.vm[costs.reservedIaaS.vmSize].label;
@@ -61,6 +64,16 @@ export default function CostComparisonTable({
       cost: costs.onPrem,
     },
   ];
+
+  if (mixedIaaS) {
+    const mixedVmLabel = RATE_CARD.vm[mixedIaaS.vmSize].label;
+    rows.push({
+      id: "mixedIaaS",
+      label: `Mixed IaaS (${mixedIaaS.reservedCount} Reserved ${mixedVmLabel} + On-Demand)`,
+      detail: mixedIaaS.explanation,
+      cost: mixedIaaS,
+    });
+  }
 
   const minTotal = Math.min(...rows.map((r) => r.cost.total));
 

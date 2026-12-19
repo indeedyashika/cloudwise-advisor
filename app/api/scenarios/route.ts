@@ -20,6 +20,7 @@ import {
   type EstimateResult,
 } from "@/lib/db";
 import { simulateElasticity } from "@/lib/elasticity";
+import { calculateOptimalMixedIaaS } from "@/lib/mixed";
 import { recommendModels } from "@/lib/recommend";
 import { validateWorkloadJson } from "@/lib/validation";
 
@@ -104,8 +105,15 @@ export async function POST(request: Request) {
     cheapestVm.hourlyRateInr
   );
   const breakEven = calculateBreakEven(workload, costs);
+  const mixedIaaS = calculateOptimalMixedIaaS(workload, costs);
 
-  const result: EstimateResult = { recommendation, costs, elasticity, breakEven };
+  const result: EstimateResult = {
+    recommendation,
+    costs,
+    elasticity,
+    breakEven,
+    mixedIaaS,
+  };
 
   try {
     const scenario = await saveScenario(name, workload, result);

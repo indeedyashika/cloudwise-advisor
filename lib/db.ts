@@ -15,6 +15,7 @@ import { INPUT_LIMITS } from "@/config/params";
 import type { BreakEvenResult } from "./breakeven";
 import type { AllModelsCost } from "./cost";
 import type { ElasticityResult } from "./elasticity";
+import type { MixedIaaSResult } from "./mixed";
 import type { RecommendationInput, RecommendationResult } from "./recommend";
 
 /** Combined estimation payload stored in `scenarios.result`. */
@@ -23,6 +24,7 @@ export interface EstimateResult {
   costs: AllModelsCost;
   elasticity: ElasticityResult;
   breakEven?: BreakEvenResult;
+  mixedIaaS?: MixedIaaSResult;
 }
 
 /** Typed row from the Neon Postgres `scenarios` table. */
