@@ -70,13 +70,13 @@ Assumption: PaaS follows the same scale-up delay rule as IaaS; the one-instance-
                                                    └───────────────────────────────────────┘
 ```
 
-| Layer | Technology | Where It Runs | Service Model |
-| --- | --- | --- | --- |
-| **Frontend** | Next.js 14 App Router, React 18, TypeScript, Tailwind CSS, Recharts, jsPDF | Vercel Edge / Serverless + User Browser | **Vercel = PaaS** |
-| **Backend** | Next.js App Router Route Handlers (`/api/*`) + pure TypeScript modules in `/lib` | Vercel Serverless Functions (stateless) | **Vercel = PaaS** |
-| **Database** | PostgreSQL (`@neondatabase/serverless` over HTTPS) | Neon Serverless Cloud | **Neon = PaaS / DBaaS** |
-| **Storage** | Zero local disk storage (stateless); PDF generated in-browser; JSONB stored in Neon | User Browser (PDF) + Neon Postgres (JSONB) | **Neon = PaaS / DBaaS** |
-| **Source Control** | Git repository & Vercel auto-deploy integration | GitHub Cloud | **GitHub = SaaS** |
+| Layer | Technology | Where It Runs | Service Model | Why |
+| --- | --- | --- | --- | --- |
+| **Frontend** | Next.js 14 App Router, React 18, TypeScript, Tailwind CSS, Recharts, jsPDF | Vercel Serverless + User Browser | **Vercel = PaaS** | Managed runtime with no servers to patch and automatic serverless scaling. |
+| **Backend** | Next.js App Router Route Handlers (`/api/*`) + pure TypeScript modules in `/lib` | Vercel Serverless Functions (stateless) | **Vercel = PaaS** | Managed runtime with no servers to patch and automatic serverless scaling. |
+| **Database** | PostgreSQL (`@neondatabase/serverless` over HTTPS) | Neon Serverless Cloud | **Neon = PaaS / DBaaS** | Managed Postgres with scale-to-zero compute and built-in pooling. |
+| **Storage** | Zero local disk storage (stateless); PDF generated in-browser; JSONB stored in Neon | User Browser (PDF) + Neon Postgres (JSONB) | **Neon = PaaS / DBaaS** | Managed Postgres with scale-to-zero compute and no local server disk. |
+| **Source Control** | Git repository & Vercel auto-deploy integration | GitHub Cloud | **GitHub = SaaS** | Hosted source control with built-in Git-triggered CI/CD to Vercel. |
 
 ---
 
@@ -85,7 +85,7 @@ Assumption: PaaS follows the same scale-up delay rule as IaaS; the one-instance-
 | Service / Tool | Plan / Tier | Free-Tier Allowance | Cost |
 | --- | --- | --- | --- |
 | **Vercel** | Hobby (Free) | Free Next.js hosting, serverless functions, HTTPS, preview deploys | `₹0` |
-| **Neon Postgres** | Free Tier | Free serverless Postgres project, 0.5 GB storage, auto-suspend compute | `₹0` |
+| **Neon Postgres** | Free Tier | Free serverless Postgres project, 1 GB storage, 100 compute-hours, auto-suspend | `₹0` |
 | **GitHub** | Free | Free public/private Git repositories and Vercel integration | `₹0` |
 | **Libraries** | Open Source (MIT/Apache) | Next.js, TypeScript, Tailwind, Recharts, Vitest, jsPDF, jspdf-autotable | `₹0` |
 
@@ -121,13 +121,16 @@ npm install
 cp .env.example .env.local
 # Paste your Neon Postgres connection string into DATABASE_URL in .env.local
 
-# 3. Run unit tests (41 Vitest tests)
+# 3. Create the database table once
+# Run db/schema.sql in the Neon SQL Editor
+
+# 4. Run unit tests (36 Vitest tests)
 npm test
 
-# 4. Start local development server at http://localhost:3000
+# 5. Start local development server at http://localhost:3000
 npm run dev
 
-# 5. Verify production build
+# 6. Verify production build
 npm run build
 ```
 
@@ -169,13 +172,13 @@ Only variable names are committed in [`.env.example`](.env.example):
     "deploymentModel": "Private",
     "reasons": [
       "No OS control is needed for 1200 users, so PaaS minimizes operations overhead for a standard app.",
-      "Data must stay on campus (dataOnCampus = true) with steady traffic (peak/avg = 2.68x), so Private (private/hybrid) is recommended."
+      "Data must stay on campus (dataOnCampus = true) with steady traffic (peak/avg = 2.71x), so Private (private/hybrid) is recommended."
     ]
   },
   "costs": {
-    "onDemandIaaS": { "vmSize": "small", "compute": 5760, "storage": 1000, "transfer": 1500, "total": 8260 },
+    "onDemandIaaS": { "vmSize": "small", "compute": 6480, "storage": 1000, "transfer": 1500, "total": 8980 },
     "reservedIaaS": { "vmSize": "small", "compute": 8640, "storage": 1000, "transfer": 1500, "total": 11140 },
-    "paas": { "compute": 6840, "storage": 1000, "transfer": 1500, "total": 9340 },
+    "paas": { "compute": 7740, "storage": 1000, "transfer": 1500, "total": 10240 },
     "saas": { "compute": 180000, "storage": 0, "transfer": 0, "total": 180000 },
     "onPrem": { "compute": 19333.33, "storage": 1000, "transfer": 1500, "total": 21833.33 }
   },
@@ -184,11 +187,31 @@ Only variable names are committed in [`.env.example`](.env.example):
     "provisioned": [1,1,1,1,1,1,1,1,1,2,4,5,4,4,4,5,4,2,1,1,1,1,1,1],
     "fixed": 5,
     "breachHours": [8,9,10,14],
+    "fixedInstanceHours": 120,
+    "neededInstanceHours": 54,
+    "elasticInstanceHours": 49,
     "overProvisioningWastePct": 55,
     "moneySaved": 264
   },
-  "breakEven": { "breakEvenMonth": null, "summarySentence": "On-prem never breaks even within 48 months against On-Demand IaaS (VM Small)." },
-  "mixedIaaS": { "vmSize": "small", "reservedCount": 1, "total": 7588, "savingsVsOnDemand": 672, "savingsVsReserved": 3552 }
+  "breakEven": {
+    "cheapestCloudModel": "onDemandIaaS",
+    "cheapestCloudLabel": "On-Demand IaaS (VM Small)",
+    "breakEvenMonth": null,
+    "summarySentence": "On-prem never breaks even within 48 months against On-Demand IaaS (VM Small)."
+  },
+  "mixedIaaS": {
+    "vmSize": "small",
+    "reservedCount": 1,
+    "peakInstances": 5,
+    "reservedCompute": 1728,
+    "onDemandCompute": 3600,
+    "compute": 5328,
+    "storage": 1000,
+    "transfer": 1500,
+    "total": 7828,
+    "savingsVsOnDemand": 1152,
+    "savingsVsReserved": 3312
+  }
 }
 ```
 Returns `400 Bad Request` with `{ "error": "..." }` on invalid, negative, oversized, or non-24-length input.
@@ -253,4 +276,4 @@ Returns `400 Bad Request` with `{ "error": "..." }` on invalid, negative, oversi
 
 I, **Yashika Nayak** (Class: **CSE - 35**, Roll No: `2500320101354`), declare that this CloudWise submission is my own work, and I understand and can explain every file, formula, architectural decision, and test case in this repository.
 
-**AI Tools Used:** Google Antigravity (Gemini) was used as an AI coding assistant for project scaffolding, writing unit tests, UI layout refinement, and documentation formatting. All pricing rules, capacity sizing formulas, edge-case checks, and test expectations were specified, reviewed, and verified by me.
+**AI Tools Used:** Claude (Anthropic) was used for planning, prompt writing and code review. Google Antigravity (Gemini) was used as an AI coding assistant for project scaffolding, writing unit tests, UI layout refinement, and documentation formatting. All pricing rules, capacity sizing formulas, edge-case checks, and test expectations were specified, reviewed, and verified by me.
