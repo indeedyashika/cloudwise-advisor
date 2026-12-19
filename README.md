@@ -268,7 +268,7 @@ Returns `400 Bad Request` with `{ "error": "..." }` on invalid, negative, oversi
 - **Saved Scenarios Page:** https://cloudwise-advisor.vercel.app/scenarios
 - **Compare Scenarios Page:** https://cloudwise-advisor.vercel.app/compare
 - **GitHub Repository:** https://github.com/indeedyashika/cloudwise-advisor
-- **Demo Video / Walkthrough:** `<INSERT_DEMO_VIDEO_LINK>`
+- **Demo Video / Walkthrough:** https://drive.google.com/drive/folders/1HqGx7ZyFrms2ZWlMbrBZNXIKDDjlubfS?usp=drive_link
 
 ---
 
