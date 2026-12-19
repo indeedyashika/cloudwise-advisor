@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import BreakEvenChart from "@/components/BreakEvenChart";
 import CostComparisonTable from "@/components/CostComparisonTable";
 import ElasticityChart from "@/components/ElasticityChart";
+import ExportPdfButton from "@/components/ExportPdfButton";
 import RecommendationBanner from "@/components/RecommendationBanner";
 import { calculateBreakEven } from "@/lib/breakeven";
 import { getScenarioById, isDatabaseConfigured } from "@/lib/db";
@@ -64,7 +65,12 @@ export default async function SavedScenarioDetailPage({
               </code>
             </p>
           </div>
-          <nav className="flex items-center gap-2">
+          <nav className="flex flex-wrap items-center gap-2">
+            <ExportPdfButton
+              scenario={scenario}
+              breakEven={breakEven}
+              mixedIaaS={mixedIaaS}
+            />
             <Link
               href="/scenarios"
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"

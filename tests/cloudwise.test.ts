@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { APP_META, RATE_CARD } from "@/config/params";
 import { evaluateWorkload } from "@/lib/advisor";
 import { buildHealthPayload } from "@/lib/health";
+import { buildPdfFilename } from "@/lib/pdfReport";
 import {
   generateHourlyRpsProfile,
   simulateElasticScaling,
@@ -116,5 +117,14 @@ describe("validateWorkloadForm", () => {
     expect(res.isValid).toBe(true);
     expect(res.workload?.hourlyRps).toHaveLength(24);
     expect(res.workload?.users).toBe(100);
+  });
+});
+
+describe("buildPdfFilename", () => {
+  it("sanitizes scenario names into safe PDF filenames", () => {
+    expect(buildPdfFilename("College ERP (2026)!")).toBe(
+      "cloudwise-college-erp-2026.pdf"
+    );
+    expect(buildPdfFilename("   ")).toBe("cloudwise-scenario.pdf");
   });
 });
