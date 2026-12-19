@@ -8,6 +8,7 @@
 
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import Splash from "@/components/Splash";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -31,6 +32,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={plusJakartaSans.variable}>
       <body className="min-h-screen bg-shell font-sans text-ink antialiased selection:bg-peach selection:text-accent">
+        <Splash />
         <div className="mx-auto my-0 min-h-screen max-w-[1360px] bg-canvas sm:my-5 sm:min-h-[calc(100vh-2.5rem)] sm:rounded-shell sm:shadow-shell">
           {children}
         </div>
