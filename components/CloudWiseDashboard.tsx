@@ -28,11 +28,9 @@ import {
   type WorkloadFormErrors,
 } from "@/lib/validation";
 import AppHeader from "./AppHeader";
-import BreakEvenChart from "./BreakEvenChart";
-import CostComparisonTable from "./CostComparisonTable";
-import ElasticityChart from "./ElasticityChart";
 import RateCardReference from "./RateCardReference";
-import RecommendationBanner from "./RecommendationBanner";
+import ResultsGrid from "./ResultsGrid";
+import ResultsSkeleton from "./ResultsSkeleton";
 import WorkloadForm from "./WorkloadForm";
 
 const INITIAL_DRAFT: WorkloadFormDraft = {
@@ -198,7 +196,9 @@ export default function CloudWiseDashboard() {
               </div>
             )}
 
-            {analysis ? (
+            {isSubmitting ? (
+              <ResultsSkeleton />
+            ) : analysis ? (
               <div className="space-y-6">
                 {/* Save Scenario Bar (Neon Postgres) */}
                 <Card id="save-scenario" className="p-5 sm:p-5">
@@ -257,17 +257,14 @@ export default function CloudWiseDashboard() {
                   )}
                 </Card>
 
-                <RecommendationBanner recommendation={analysis.recommendation} />
-                <CostComparisonTable
+                <ResultsGrid
+                  hourlyRps={analysis.workload.hourlyRps}
+                  recommendation={analysis.recommendation}
                   costs={analysis.costs}
+                  elasticity={analysis.elasticity}
+                  breakEven={analysis.breakEven}
                   mixedIaaS={analysis.mixedIaaS}
                 />
-                <ElasticityChart
-                  hourlyRps={analysis.workload.hourlyRps}
-                  defaultTier={analysis.costs.onDemandIaaS.vmSize}
-                  initialElasticity={analysis.elasticity}
-                />
-                <BreakEvenChart breakEven={analysis.breakEven} />
               </div>
             ) : (
               <section className="rounded-card border border-dashed border-line bg-surface/80 p-10 text-center">

@@ -2,32 +2,37 @@
 
 /**
  * ============================================================================
- * CloudWise — Recharts Elasticity Chart (/components/ElasticityChart.tsx)
+ * CloudWise — Elasticity Card (/components/ElasticityChart.tsx)
  * ============================================================================
- * Uses CSS variables defined in `tailwind.config.ts` (`var(--cw-*)`) so zero
- * hex codes are hard-coded in this component.
+ * Step-line ComposedChart of needed vs provisioned vs fixed:
+ *   - Fixed = grey shaded area (`var(--cw-line)`)
+ *   - Needed = black step line (`var(--cw-ink)`)
+ *   - Provisioned = orange step line (`var(--cw-accent)`)
+ *   - SLA breach hours highlighted with an orange/peach band and a dark
+ *     `"SLA breach"` tooltip bubble.
+ *   - `<PillTabs>` to switch capacity tier.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Legend,
   Line,
-  LineChart,
   ReferenceArea,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, PillTabs, StatPill } from "@/components/ui";
-import { RATE_CARD, SCALING_PARAMS, type VmSize } from "@/config/params";
+import { Card, PillTabs } from "@/components/ui";
+import { RATE_CARD, type VmSize } from "@/config/params";
 import {
   simulateElasticity,
   type ElasticityResult,
 } from "@/lib/elasticity";
-import { formatHour, formatInr } from "@/lib/format";
+import { formatHour } from "@/lib/format";
 
 type ElasticityTierId = VmSize | "paas";
 
@@ -36,6 +41,8 @@ interface ElasticityChartProps {
   defaultTier: VmSize;
   /** Elasticity payload returned by `POST /api/estimate` for `defaultTier`. */
   initialElasticity?: ElasticityResult;
+  /** Optional callback so parent KPI pills & WasteGaugeCard stay synced on tier switch. */
+  onSimulationChange?: (sim: ElasticityResult) => void;
 }
 
 const TIER_OPTIONS: {
@@ -46,25 +53,25 @@ const TIER_OPTIONS: {
 }[] = [
   {
     id: "small",
-    label: `${RATE_CARD.vm.small.label} (${RATE_CARD.vm.small.capacityRps} rps)`,
+    label: `Small (${RATE_CARD.vm.small.capacityRps})`,
     capacityRps: RATE_CARD.vm.small.capacityRps,
     hourlyPriceInr: RATE_CARD.vm.small.hourlyRateInr,
   },
   {
     id: "medium",
-    label: `${RATE_CARD.vm.medium.label} (${RATE_CARD.vm.medium.capacityRps} rps)`,
+    label: `Medium (${RATE_CARD.vm.medium.capacityRps})`,
     capacityRps: RATE_CARD.vm.medium.capacityRps,
     hourlyPriceInr: RATE_CARD.vm.medium.hourlyRateInr,
   },
   {
     id: "large",
-    label: `${RATE_CARD.vm.large.label} (${RATE_CARD.vm.large.capacityRps} rps)`,
+    label: `Large (${RATE_CARD.vm.large.capacityRps})`,
     capacityRps: RATE_CARD.vm.large.capacityRps,
     hourlyPriceInr: RATE_CARD.vm.large.hourlyRateInr,
   },
   {
     id: "paas",
-    label: `PaaS (${RATE_CARD.paas.capacityRps} rps)`,
+    label: `PaaS (${RATE_CARD.paas.capacityRps})`,
     capacityRps: RATE_CARD.paas.capacityRps,
     hourlyPriceInr: RATE_CARD.paas.hourlyRateInr,
   },
@@ -76,13 +83,43 @@ interface ChartDatum {
   rps: number;
   needed: number;
   provisioned: number;
+  fixed: number;
   isBreach: boolean;
+}
+
+interface ElasticityTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: ChartDatum }>;
+}
+
+function DarkElasticityTooltip({ active, payload }: ElasticityTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="rounded-2xl bg-ink px-3.5 py-2.5 text-xs text-surface shadow-lg">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-bold">Hour {d.hourLabel}</span>
+        {d.isBreach && (
+          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-surface">
+            SLA breach
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 space-y-0.5 tabular-nums text-surface/90">
+        <div>Demand: {d.rps} rps</div>
+        <div>Needed: {d.needed} instances</div>
+        <div>Provisioned: {d.provisioned} instances</div>
+        <div className="text-subtle">Fixed peak: {d.fixed} instances</div>
+      </div>
+    </div>
+  );
 }
 
 export default function ElasticityChart({
   hourlyRps,
   defaultTier,
   initialElasticity,
+  onSimulationChange,
 }: ElasticityChartProps) {
   const [selectedTier, setSelectedTier] =
     useState<ElasticityTierId>(defaultTier);
@@ -104,6 +141,10 @@ export default function ElasticityChart({
     tier.hourlyPriceInr,
   ]);
 
+  useEffect(() => {
+    onSimulationChange?.(sim);
+  }, [sim, onSimulationChange]);
+
   const breachSet = useMemo(() => new Set(sim.breachHours), [sim.breachHours]);
 
   const data: ChartDatum[] = useMemo(
@@ -114,6 +155,7 @@ export default function ElasticityChart({
         rps: hourlyRps[h] ?? 0,
         needed: neededCount,
         provisioned: sim.provisioned[h],
+        fixed: sim.fixed,
         isBreach: breachSet.has(h),
       })),
     [sim, hourlyRps, breachSet]
@@ -121,23 +163,22 @@ export default function ElasticityChart({
 
   return (
     <Card>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+          <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
             Elasticity
           </span>
-          <h2 className="mt-2 text-xl font-bold tracking-tight text-ink">
-            24-Hour Scaling &amp; SLA Breach Simulation
+          <h2 className="mt-2 text-lg font-extrabold tracking-tight text-ink">
+            24-Hour Scaling &amp; SLA Breaches
           </h2>
           <p className="mt-0.5 text-xs text-muted">
-            Needed vs. provisioned instances (1-hour scale-up delay) against
-            fixed peak provisioning. Red zones highlight SLA breach hours.
+            Fixed grey area vs. needed (black) &amp; provisioned (orange).
+            Orange bands mark 1-hour scale-up SLA breaches.
           </p>
         </div>
 
-        {/* Reusable PillTabs Tier Switcher */}
         <PillTabs
-          ariaLabel="Elasticity capacity tier"
+          ariaLabel="Capacity size"
           options={TIER_OPTIONS.map((opt) => ({
             id: opt.id,
             label: opt.label,
@@ -147,51 +188,12 @@ export default function ElasticityChart({
         />
       </div>
 
-      {/* Big Bold StatPill KPI Row */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatPill
-          label="Over-Provisioning Waste"
-          value={`${sim.overProvisioningWastePct}%`}
-          sublabel={`${sim.elasticInstanceHours} elastic vs ${sim.fixedInstanceHours} fixed inst-h/day`}
-        />
-
-        <StatPill
-          tone="peach"
-          label="Money Saved (Elastic vs Fixed)"
-          value={`${formatInr(sim.moneySaved)}/day`}
-          sublabel={`${formatInr(
-            sim.moneySaved * SCALING_PARAMS.daysPerMonth
-          )}/month @ ₹${tier.hourlyPriceInr}/h`}
-        />
-
-        <StatPill
-          tone={sim.breachHours.length > 0 ? "danger" : "default"}
-          label={`SLA Breach Hours (${sim.breachHours.length})`}
-          value={
-            sim.breachHours.length === 0 ? (
-              <span className="text-lg">None (0 breaches)</span>
-            ) : (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {sim.breachHours.map((h) => (
-                  <span
-                    key={h}
-                    className="rounded-full bg-danger px-2.5 py-0.5 text-xs font-bold text-surface"
-                  >
-                    {formatHour(h)}
-                  </span>
-                ))}
-              </div>
-            )
-          }
-        />
-      </div>
-
-      {/* Recharts Line Chart */}
-      <div className="h-72 w-full">
+      {/* Recharts ComposedChart */}
+      <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
+          <ComposedChart
             data={data}
-            margin={{ top: 12, right: 20, left: 0, bottom: 4 }}
+            margin={{ top: 10, right: 16, left: -10, bottom: 4 }}
           >
             <CartesianGrid
               strokeDasharray="3 3"
@@ -211,29 +213,11 @@ export default function ElasticityChart({
               axisLine={false}
               tickLine={false}
               domain={[0, Math.max(sim.fixed + 1, 2)]}
-              label={{
-                value: "Instances",
-                angle: -90,
-                position: "insideLeft",
-                style: { fontSize: 11, fill: "var(--cw-subtle)" },
-              }}
             />
-            <Tooltip
-              formatter={(value, name) => [
-                `${value ?? 0} instances`,
-                String(name ?? ""),
-              ]}
-              labelFormatter={(label) => `Hour ${label}`}
-              contentStyle={{
-                borderRadius: "16px",
-                borderColor: "var(--cw-line)",
-                backgroundColor: "var(--cw-surface)",
-                fontSize: "12px",
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: "12px" }} />
+            <Tooltip content={<DarkElasticityTooltip />} />
+            <Legend wrapperStyle={{ fontSize: "11px" }} />
 
-            {/* Highlight SLA Breach Hours in Red */}
+            {/* Breach Hours Highlighted with an Orange/Peach Band */}
             {sim.breachHours.map((h) => {
               const startLabel = formatHour(h);
               const endLabel =
@@ -243,42 +227,40 @@ export default function ElasticityChart({
                   key={h}
                   x1={startLabel}
                   x2={endLabel}
-                  fill="var(--cw-danger-tint)"
-                  fillOpacity={0.75}
+                  fill="var(--cw-accent-light)"
+                  fillOpacity={0.28}
                 />
               );
             })}
 
-            {/* Fixed Peak Provisioning Reference Line */}
-            <ReferenceLine
-              y={sim.fixed}
+            {/* Fixed = Grey Area */}
+            <Area
+              type="stepAfter"
+              dataKey="fixed"
+              name="Fixed Peak"
+              fill="var(--cw-line)"
+              fillOpacity={0.55}
               stroke="var(--cw-subtle)"
-              strokeDasharray="6 4"
-              strokeWidth={2}
-              label={{
-                value: `Fixed (${sim.fixed})`,
-                position: "insideTopRight",
-                fill: "var(--cw-muted)",
-                fontSize: 11,
-              }}
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
             />
 
-            {/* Needed Instances (Orange Accent) */}
+            {/* Needed = Black Line */}
             <Line
               type="stepAfter"
               dataKey="needed"
               name="Needed"
-              stroke="var(--cw-accent)"
+              stroke="var(--cw-ink)"
               strokeWidth={2.5}
               dot={false}
             />
 
-            {/* Provisioned Instances (Black, with red dots on SLA breach hours) */}
+            {/* Provisioned = Orange Line (dot on SLA breach hours) */}
             <Line
               type="stepAfter"
               dataKey="provisioned"
-              name="Provisioned (1h delay)"
-              stroke="var(--cw-ink)"
+              name="Provisioned (1h lag)"
+              stroke="var(--cw-accent)"
               strokeWidth={2.5}
               dot={(props: {
                 cx?: number;
@@ -298,15 +280,34 @@ export default function ElasticityChart({
                     cx={props.cx}
                     cy={props.cy}
                     r={5}
-                    fill="var(--cw-danger)"
+                    fill="var(--cw-accent)"
                     stroke="var(--cw-surface)"
-                    strokeWidth={1.5}
+                    strokeWidth={2}
                   />
                 );
               }}
             />
-          </LineChart>
+          </ComposedChart>
         </ResponsiveContainer>
+      </div>
+
+      {/* Compact Breach Hour Pill List */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-bold text-muted">Breach hours:</span>
+        {sim.breachHours.length === 0 ? (
+          <span className="rounded-full bg-success-tint px-2.5 py-0.5 text-[11px] font-bold text-success">
+            None (0 breaches)
+          </span>
+        ) : (
+          sim.breachHours.map((h) => (
+            <span
+              key={h}
+              className="rounded-full bg-peach px-2.5 py-0.5 text-[11px] font-bold text-accent"
+            >
+              {formatHour(h)}
+            </span>
+          ))
+        )}
       </div>
     </Card>
   );

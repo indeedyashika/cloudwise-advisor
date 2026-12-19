@@ -7,11 +7,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
-import BreakEvenChart from "@/components/BreakEvenChart";
-import CostComparisonTable from "@/components/CostComparisonTable";
-import ElasticityChart from "@/components/ElasticityChart";
 import ExportPdfButton from "@/components/ExportPdfButton";
-import RecommendationBanner from "@/components/RecommendationBanner";
+import ResultsGrid from "@/components/ResultsGrid";
 import { calculateBreakEven } from "@/lib/breakeven";
 import {
   getScenarioById,
@@ -172,14 +169,14 @@ export default async function SavedScenarioDetailPage({
           </div>
         </section>
 
-        <RecommendationBanner recommendation={result.recommendation} />
-        <CostComparisonTable costs={result.costs} mixedIaaS={mixedIaaS} />
-        <ElasticityChart
+        <ResultsGrid
           hourlyRps={workload.hourlyRps}
-          defaultTier={result.costs.onDemandIaaS.vmSize}
-          initialElasticity={result.elasticity}
+          recommendation={result.recommendation}
+          costs={result.costs}
+          elasticity={result.elasticity}
+          breakEven={breakEven}
+          mixedIaaS={mixedIaaS}
         />
-        <BreakEvenChart breakEven={breakEven} />
       </main>
     </div>
   );
