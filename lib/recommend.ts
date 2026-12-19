@@ -60,8 +60,7 @@ export const RECOMMENDATION_RULES: readonly DecisionRule[] = [
     id: "off-the-shelf-saas",
     condition: `Off-the-shelf need with few users (≤ ${RECOMMENDATION_PARAMS.fewUsersThreshold} users) and no OS control`,
     effect: "Service Model → SaaS",
-    explanation:
-      "For small teams with standard requirements, per-user SaaS avoids building or operating infrastructure.",
+    explanation: `For small teams with standard requirements, per-user SaaS avoids building or operating infrastructure. When not specified, off-the-shelf is assumed for ≤ ${RECOMMENDATION_PARAMS.fewUsersThreshold} users.`,
   },
   {
     id: "low-ops-paas",

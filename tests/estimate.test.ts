@@ -92,4 +92,55 @@ describe("POST /api/estimate", () => {
     const data = await res.json();
     expect(data.error).toContain("Invalid JSON");
   });
+
+  it("defaults offTheShelf for <= 50 users when omitted, while respecting explicit false", async () => {
+    // 20 users, no OS control, offTheShelf absent -> SaaS
+    const resDefaultSaas = await POST(
+      makeJsonRequest({
+        users: 20,
+        hourlyRps: Array(24).fill(20),
+        storageGB: 50,
+        dataOutGB: 20,
+        needsOsControl: false,
+        dataOnCampus: false,
+      })
+    );
+    expect(resDefaultSaas.status).toBe(200);
+    expect((await resDefaultSaas.json()).recommendation.serviceModel).toBe(
+      "SaaS"
+    );
+
+    // 20 users, no OS control, explicit offTheShelf: false -> PaaS
+    const resExplicitFalse = await POST(
+      makeJsonRequest({
+        users: 20,
+        hourlyRps: Array(24).fill(20),
+        storageGB: 50,
+        dataOutGB: 20,
+        needsOsControl: false,
+        dataOnCampus: false,
+        offTheShelf: false,
+      })
+    );
+    expect(resExplicitFalse.status).toBe(200);
+    expect((await resExplicitFalse.json()).recommendation.serviceModel).toBe(
+      "PaaS"
+    );
+
+    // 500 users, no OS control, offTheShelf absent -> PaaS
+    const resManyUsers = await POST(
+      makeJsonRequest({
+        users: 500,
+        hourlyRps: Array(24).fill(100),
+        storageGB: 100,
+        dataOutGB: 100,
+        needsOsControl: false,
+        dataOnCampus: false,
+      })
+    );
+    expect(resManyUsers.status).toBe(200);
+    expect((await resManyUsers.json()).recommendation.serviceModel).toBe(
+      "PaaS"
+    );
+  });
 });

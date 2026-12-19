@@ -7,7 +7,11 @@
  * constants from `/config/params.ts`.
  */
 
-import { INPUT_LIMITS, SCALING_PARAMS } from "@/config/params";
+import {
+  INPUT_LIMITS,
+  RECOMMENDATION_PARAMS,
+  SCALING_PARAMS,
+} from "@/config/params";
 import type { RecommendationInput } from "./recommend";
 
 /** Raw string-backed form state so users can type freely before validation. */
@@ -136,17 +140,25 @@ export function validateWorkloadJson(
     hourlyRps.push(val);
   }
 
+  const users = obj.users as number;
+  const offTheShelf =
+    obj.offTheShelf === undefined
+      ? users <= RECOMMENDATION_PARAMS.fewUsersThreshold
+      : Boolean(obj.offTheShelf);
+  const sharedByStartups =
+    obj.sharedByStartups === undefined ? false : Boolean(obj.sharedByStartups);
+
   return {
     isValid: true,
     workload: {
-      users: obj.users as number,
+      users,
       hourlyRps,
       storageGB: obj.storageGB as number,
       dataOutGB: obj.dataOutGB as number,
       needsOsControl: Boolean(obj.needsOsControl),
       dataOnCampus: Boolean(obj.dataOnCampus),
-      offTheShelf: Boolean(obj.offTheShelf),
-      sharedByStartups: Boolean(obj.sharedByStartups),
+      offTheShelf,
+      sharedByStartups,
     },
   };
 }
