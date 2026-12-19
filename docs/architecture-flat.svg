@@ -1,0 +1,70 @@
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowOrange" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#E8622A"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Pure flat white 16:9 background -->
+  <rect width="1920" height="1080" fill="#FFFFFF"/>
+
+  <!-- Title (top-left, minimal, no brand icons) -->
+  <text x="96" y="104" class="sans" font-size="42" font-weight="800" fill="#111111" letter-spacing="-0.6">CloudWise: Technical Architecture</text>
+
+  <!-- ====================================================================== -->
+  <!-- TOP: GitHub (SaaS)                                                     -->
+  <!-- ====================================================================== -->
+  <rect x="740" y="164" width="440" height="112" rx="24" fill="#FDEBE2" stroke="#E8622A" stroke-width="2.5"/>
+  <text x="960" y="230" text-anchor="middle" class="sans" font-size="28" font-weight="800" fill="#111111">GitHub (SaaS)</text>
+
+  <!-- Arrow: GitHub -> Vercel -->
+  <line x1="960" y1="276" x2="960" y2="394" stroke="#E8622A" stroke-width="4" marker-end="url(#arrowOrange)"/>
+  <rect x="838" y="314" width="244" height="40" rx="20" fill="#FFFFFF" stroke="#E8622A" stroke-width="2"/>
+  <text x="960" y="340" text-anchor="middle" class="sans" font-size="18" font-weight="700" fill="#E8622A">git push, auto deploy</text>
+
+  <!-- ====================================================================== -->
+  <!-- LEFT: User Browser                                                     -->
+  <!-- ====================================================================== -->
+  <rect x="96" y="484" width="320" height="296" rx="28" fill="#FDEBE2" stroke="#E8622A" stroke-width="2.5"/>
+  <rect x="128" y="546" width="256" height="172" rx="20" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+  <text x="256" y="642" text-anchor="middle" class="sans" font-size="28" font-weight="800" fill="#111111">User Browser</text>
+
+  <!-- Arrow: User Browser -> Vercel -->
+  <line x1="416" y1="632" x2="574" y2="632" stroke="#E8622A" stroke-width="4" marker-end="url(#arrowOrange)"/>
+  <text x="495" y="608" text-anchor="middle" class="sans" font-size="20" font-weight="800" fill="#E8622A">HTTPS</text>
+
+  <!-- ====================================================================== -->
+  <!-- CENTER: Vercel (PaaS)                                                  -->
+  <!-- ====================================================================== -->
+  <rect x="590" y="408" width="740" height="448" rx="32" fill="#FDEBE2" stroke="#E8622A" stroke-width="2.5"/>
+  <text x="634" y="472" class="sans" font-size="30" font-weight="800" fill="#111111">Vercel (PaaS)</text>
+
+  <!-- Inner Box 1: Next.js pages -->
+  <rect x="634" y="514" width="312" height="292" rx="22" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+  <text x="790" y="670" text-anchor="middle" class="sans" font-size="26" font-weight="800" fill="#111111">Next.js pages</text>
+
+  <!-- Inner Box 2: Serverless API routes -->
+  <rect x="974" y="514" width="312" height="292" rx="22" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+  <text x="1130" y="654" text-anchor="middle" class="sans" font-size="26" font-weight="800" fill="#111111">Serverless</text>
+  <text x="1130" y="690" text-anchor="middle" class="sans" font-size="26" font-weight="800" fill="#111111">API routes</text>
+
+  <!-- Arrow: Vercel -> Neon Postgres -->
+  <line x1="1330" y1="632" x2="1488" y2="632" stroke="#E8622A" stroke-width="4" marker-end="url(#arrowOrange)"/>
+  <text x="1409" y="608" text-anchor="middle" class="sans" font-size="20" font-weight="800" fill="#E8622A">HTTPS SQL</text>
+
+  <!-- ====================================================================== -->
+  <!-- RIGHT: Neon Postgres (PaaS/DBaaS)                                      -->
+  <!-- ====================================================================== -->
+  <rect x="1504" y="408" width="320" height="448" rx="32" fill="#FDEBE2" stroke="#E8622A" stroke-width="2.5"/>
+  <text x="1664" y="468" text-anchor="middle" class="sans" font-size="26" font-weight="800" fill="#111111">Neon Postgres</text>
+  <text x="1664" y="500" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#E8622A">(PaaS/DBaaS)</text>
+
+  <!-- Flat Database Cylinder: scenarios -->
+  <path d="M 1554 574 L 1554 768 A 110 24 0 0 0 1774 768 L 1774 574 Z" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+  <ellipse cx="1664" cy="574" rx="110" ry="24" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+  <text x="1664" y="694" text-anchor="middle" class="mono" font-size="26" font-weight="700" fill="#111111">scenarios</text>
+</svg>
