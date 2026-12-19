@@ -4,19 +4,25 @@
  * ============================================================================
  * CloudWise — Home Dashboard Container (/components/CloudWiseDashboard.tsx)
  * ============================================================================
- * Orchestrates:
- *   1. 24-hour WorkloadForm + inline validation
- *   2. `POST /api/estimate` -> displays recommendation, cost table, elasticity, break-even
- *   3. `POST /api/scenarios` -> saves scenario to Neon Postgres & links to `/scenario/[id]`
+ * Balanced bento-grid layout:
+ *   - Top row (12-col split): WorkloadForm (left, 5 cols) paired with Save Bar,
+ *     3 KPI StatPills, and Recommendation Insights card (right, 7 cols) so both
+ *     columns finish at balanced height with zero empty vertical space.
+ *   - Full-width analytics rows below:
+ *       1. Cost Comparison Card (Recharts bar chart + 6-row progress-bar table)
+ *       2. Elasticity Card (8 cols) + Circular Waste Gauge Card (4 cols)
+ *       3. 48-Month Break-Even Line Chart
+ *       4. Live Rate Card & Formula Reference
  */
 
 import Link from "next/link";
 import { useState } from "react";
-import { Card } from "@/components/ui";
-import { INPUT_LIMITS, WORKLOAD_TEMPLATES } from "@/config/params";
+import { Card, StatPill } from "@/components/ui";
+import { INPUT_LIMITS, RATE_CARD, WORKLOAD_TEMPLATES } from "@/config/params";
 import type { BreakEvenResult } from "@/lib/breakeven";
 import type { AllModelsCost } from "@/lib/cost";
 import type { ElasticityResult } from "@/lib/elasticity";
+import { formatInr } from "@/lib/format";
 import type { MixedIaaSResult } from "@/lib/mixed";
 import type {
   RecommendationInput,
@@ -28,9 +34,13 @@ import {
   type WorkloadFormErrors,
 } from "@/lib/validation";
 import AppHeader from "./AppHeader";
+import BreakEvenChart from "./BreakEvenChart";
+import CostComparisonTable from "./CostComparisonTable";
+import ElasticityChart from "./ElasticityChart";
 import RateCardReference from "./RateCardReference";
-import ResultsGrid from "./ResultsGrid";
+import RecommendationBanner from "./RecommendationBanner";
 import ResultsSkeleton from "./ResultsSkeleton";
+import WasteGaugeCard from "./WasteGaugeCard";
 import WorkloadForm from "./WorkloadForm";
 
 const INITIAL_DRAFT: WorkloadFormDraft = {
@@ -55,12 +65,37 @@ interface AnalysisOutput {
   mixedIaaS: MixedIaaSResult;
 }
 
+function findCheapestOption(costs: AllModelsCost, mixedIaaS: MixedIaaSResult) {
+  const candidates = [
+    {
+      label: `On-Demand (${RATE_CARD.vm[costs.onDemandIaaS.vmSize].label})`,
+      total: costs.onDemandIaaS.total,
+    },
+    {
+      label: `Reserved (${RATE_CARD.vm[costs.reservedIaaS.vmSize].label})`,
+      total: costs.reservedIaaS.total,
+    },
+    { label: "PaaS", total: costs.paas.total },
+    { label: "SaaS", total: costs.saas.total },
+    { label: "On-Premises", total: costs.onPrem.total },
+    {
+      label: `Mixed IaaS (${mixedIaaS.reservedCount} Res)`,
+      total: mixedIaaS.total,
+    },
+  ];
+  return candidates.reduce((best, curr) =>
+    curr.total < best.total ? curr : best
+  );
+}
+
 export default function CloudWiseDashboard() {
   const [draft, setDraft] = useState<WorkloadFormDraft>(INITIAL_DRAFT);
   const [errors, setErrors] = useState<WorkloadFormErrors>(EMPTY_ERRORS);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisOutput | null>(null);
+  const [activeElasticity, setActiveElasticity] =
+    useState<ElasticityResult | null>(null);
 
   // Save-to-Neon state
   const [scenarioName, setScenarioName] = useState("College ERP Estimate");
@@ -104,6 +139,7 @@ export default function CloudWiseDashboard() {
         breakEven: data.breakEven,
         mixedIaaS: data.mixedIaaS,
       });
+      setActiveElasticity(data.elasticity);
     } catch {
       setApiError("Network error while contacting /api/estimate.");
     } finally {
@@ -157,6 +193,12 @@ export default function CloudWiseDashboard() {
     }
   }
 
+  const displayedElasticity = activeElasticity ?? analysis?.elasticity ?? null;
+  const cheapest = analysis
+    ? findCheapestOption(analysis.costs, analysis.mixedIaaS)
+    : null;
+  const breachCount = displayedElasticity?.breachHours.length ?? 0;
+
   return (
     <div className="pb-10">
       <AppHeader
@@ -166,8 +208,8 @@ export default function CloudWiseDashboard() {
       />
 
       <main className="mx-auto max-w-6xl space-y-6 px-5 pt-6 sm:px-8">
+        {/* Top Bento Row: Workload Form (Left) paired with KPIs + Recommendation (Right) */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* Left Column: Workload Form Card */}
           <div className="min-w-0 lg:col-span-5">
             <WorkloadForm
               draft={draft}
@@ -188,7 +230,6 @@ export default function CloudWiseDashboard() {
             />
           </div>
 
-          {/* Right Column: Results, Save Bar & Charts */}
           <div className="min-w-0 space-y-6 lg:col-span-7">
             {apiError && (
               <div className="rounded-card bg-danger-tint px-6 py-4 text-sm font-semibold text-danger">
@@ -198,8 +239,8 @@ export default function CloudWiseDashboard() {
 
             {isSubmitting ? (
               <ResultsSkeleton />
-            ) : analysis ? (
-              <div className="space-y-6">
+            ) : analysis && cheapest && displayedElasticity ? (
+              <>
                 {/* Save Scenario Bar (Neon Postgres) */}
                 <Card id="save-scenario" className="p-5 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -257,15 +298,45 @@ export default function CloudWiseDashboard() {
                   )}
                 </Card>
 
-                <ResultsGrid
-                  hourlyRps={analysis.workload.hourlyRps}
+                {/* Row 1: Three KPI Stat Pills */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <StatPill
+                    tone="peach"
+                    label="Cheapest Monthly"
+                    value={formatInr(cheapest.total)}
+                    sublabel={cheapest.label}
+                    className="rounded-card shadow-card"
+                  />
+
+                  <StatPill
+                    label="Elasticity Waste"
+                    value={`${displayedElasticity.overProvisioningWastePct}%`}
+                    sublabel={`${displayedElasticity.elasticInstanceHours} vs ${displayedElasticity.fixedInstanceHours} inst-h/d`}
+                    className="rounded-card bg-surface shadow-card"
+                  />
+
+                  <StatPill
+                    tone={breachCount > 0 ? "danger" : "success"}
+                    label="SLA Breaches"
+                    value={
+                      breachCount === 0
+                        ? "0 hrs"
+                        : `${breachCount} hr${breachCount === 1 ? "" : "s"}`
+                    }
+                    sublabel={
+                      breachCount === 0
+                        ? "Zero scale-up lag"
+                        : "1-hour delay lag"
+                    }
+                    className="rounded-card shadow-card"
+                  />
+                </div>
+
+                {/* Recommendation Insights Card */}
+                <RecommendationBanner
                   recommendation={analysis.recommendation}
-                  costs={analysis.costs}
-                  elasticity={analysis.elasticity}
-                  breakEven={analysis.breakEven}
-                  mixedIaaS={analysis.mixedIaaS}
                 />
-              </div>
+              </>
             ) : (
               <section className="rounded-card border border-dashed border-line bg-surface/80 p-10 text-center">
                 <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
@@ -287,6 +358,35 @@ export default function CloudWiseDashboard() {
             )}
           </div>
         </div>
+
+        {/* Full-Width Analytics Rows (zero dead space on either side!) */}
+        {!isSubmitting && analysis && displayedElasticity && (
+          <div className="space-y-6">
+            {/* Row 2: Full-Width Cost Comparison Card */}
+            <CostComparisonTable
+              costs={analysis.costs}
+              mixedIaaS={analysis.mixedIaaS}
+            />
+
+            {/* Row 3: Elasticity Step Chart (8 cols) + Waste Donut Gauge (4 cols) */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-8">
+                <ElasticityChart
+                  hourlyRps={analysis.workload.hourlyRps}
+                  defaultTier={analysis.costs.onDemandIaaS.vmSize}
+                  initialElasticity={analysis.elasticity}
+                  onSimulationChange={setActiveElasticity}
+                />
+              </div>
+              <div className="min-w-0 lg:col-span-4">
+                <WasteGaugeCard elasticity={displayedElasticity} />
+              </div>
+            </div>
+
+            {/* Row 4: Full-Width 48-Month Break-Even Line Chart */}
+            <BreakEvenChart breakEven={analysis.breakEven} />
+          </div>
+        )}
 
         <RateCardReference />
       </main>
