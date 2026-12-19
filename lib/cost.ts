@@ -1,272 +1,237 @@
 /**
  * ============================================================================
- * CloudWise — Service-Model Cost Calculators (/lib/cost.ts)
+ * CloudWise — Pure Monthly Cost Engine (/lib/cost.ts)
  * ============================================================================
- * Pure functions that price all 5 hosting/service models using ONLY the rates
- * defined in `/config/params.ts`:
- *   1. IaaS On-Demand  (Small ₹4/h, Medium ₹8/h, Large ₹16/h)
- *   2. IaaS Reserved   (40% off On-Demand, billed 720 h/month)
- *   3. PaaS            (₹6/h, 150 rps, scales +1 instance per hour)
- *   4. SaaS            (₹150/user/month)
- *   5. On-Premises     (VM Large 400 rps, ₹2,40,000/36m + ₹3,000/m per server)
  *
- * Shared add-ons: Storage (₹2/GB-month) + Transfer out (₹5/GB).
+ * ASSUMPTIONS & MODELING RULES (30-Day Billing Month):
+ * 1. Billing period: 1 month = 30 days = 720 hours (`SCALING_PARAMS.daysPerMonth`,
+ *    `SCALING_PARAMS.hoursPerMonth`). The 24-hour `hourlyRps[24]` profile repeats
+ *    identically for all 30 days.
+ * 2. Capacity sizing formula: For any hour with demand `rps` and instance
+ *    capacity `C`, instances needed = `max(minInstances, ceil(rps / (C × 0.7)))`,
+ *    keeping a 30% headroom buffer (`targetUtilisation = 0.7`, `minInstances = 1`).
+ * 3. On-Demand IaaS: Evaluates Small (₹4/h, 100 rps), Medium (₹8/h, 200 rps),
+ *    and Large (₹16/h, 400 rps) independently across all 24 hours, scales by 30
+ *    days, and picks the cheapest VM size (ties broken Small -> Medium -> Large).
+ * 4. Reserved IaaS: Applies a 40% discount (`discountRate = 0.4`) to the hourly
+ *    VM rate and bills flat for 720 hours/month at peak hourly instance count
+ *    (`peakRps = max(hourlyRps)`), picking the cheapest VM size.
+ * 5. PaaS: ₹6/h per instance at 150 rps capacity, billed hourly using
+ *    `max(1, ceil(rps / (150 × 0.7)))` summed over 24 hours × 30 days.
+ * 6. SaaS: ₹150/user/month. Storage and outbound transfer are bundled (₹0).
+ * 7. On-Premises: Hardware equivalent to VM Large (400 rps/server). Peak-sized
+ *    servers = `max(1, ceil(peakRps / (400 × 0.7)))`. Monthly compute cost per
+ *    server = `₹2,40,000 / 36 months + ₹3,000/month`.
+ * 8. Shared Add-Ons (applied to IaaS On-Demand, IaaS Reserved, PaaS, On-Prem):
+ *    Storage = `storageGB × ₹2/GB-month`; Transfer out = `dataOutGB × ₹5/GB`.
+ * 9. Constraint flags (`needsOsControl`, `dataOnCampus`) are preserved on
+ *    `Workload` for downstream feasibility/advisory rules; this module computes
+ *    pure costs for all five options regardless of policy constraints.
+ * 10. All numeric rates and limits come exclusively from `/config/params.ts`.
+ * 11. Monetary outputs are rounded to 2 decimal places (paise) to avoid
+ *     IEEE-754 floating-point drift (e.g., `0.6 * 720`).
  */
 
-import { RATE_CARD, SCALING_PARAMS, TCO_HORIZONS } from "@/config/params";
-import {
-  calculateInstancesNeeded,
-  generateHourlyRpsProfile,
-  simulateElasticScaling,
-  simulateStaticCapacity,
-  summarizeSimulation,
-} from "./sizing";
-import type { CostBreakdown, ModelEvaluation, WorkloadInput } from "./types";
+import { RATE_CARD, SCALING_PARAMS, type VmSize } from "@/config/params";
 
-/** Calculates shared monthly storage and outbound bandwidth (egress) costs. */
-export function calculateInfrastructureAddOns(
-  storageGb: number,
-  transferOutGb: number
-) {
-  const storageInr = storageGb * RATE_CARD.storage.ratePerGbMonthInr;
-  const transferOutInr = transferOutGb * RATE_CARD.transferOut.ratePerGbInr;
-  return { storageInr, transferOutInr };
+/** Standard 24-hour workload input for cost modeling. */
+export interface Workload {
+  users: number;
+  /** 24 hourly RPS values representing one typical day. */
+  hourlyRps: number[];
+  storageGB: number;
+  dataOutGB: number;
+  needsOsControl: boolean;
+  dataOnCampus: boolean;
 }
 
-/** Assembles monthly, 1-year, and 3-year TCO totals from cost components. */
-export function buildCostBreakdown(
-  computeInr: number,
-  storageInr: number,
-  transferOutInr: number
-): CostBreakdown {
-  const monthlyTotalInr = computeInr + storageInr + transferOutInr;
-  return {
-    computeInr,
-    storageInr,
-    transferOutInr,
-    monthlyTotalInr,
-    annualTotalInr: monthlyTotalInr * TCO_HORIZONS.oneYearMonths,
-    threeYearTcoInr: monthlyTotalInr * TCO_HORIZONS.threeYearMonths,
-  };
+/** Monthly INR cost breakdown for a single hosting/service option. */
+export interface OptionCost {
+  compute: number;
+  storage: number;
+  transfer: number;
+  total: number;
 }
 
-/** 1. IaaS On-Demand: elastic VMs billed per active instance-hour. */
-export function evaluateIaaSOnDemand(input: WorkloadInput): ModelEvaluation {
-  const vm = RATE_CARD.vm[input.vmSize];
-  const hourlyRps = generateHourlyRpsProfile(
-    input.baseRps,
-    input.peakRps,
-    input.peakHoursPerDay
-  );
-  const hourlyProfile = simulateElasticScaling(hourlyRps, vm.capacityRps, null);
-  const summary = summarizeSimulation(hourlyProfile, vm.capacityRps);
-
-  const monthlyInstanceHours =
-    summary.totalActiveInstanceHours * SCALING_PARAMS.daysPerMonth;
-  const computeInr = monthlyInstanceHours * vm.hourlyRateInr;
-  const { storageInr, transferOutInr } = calculateInfrastructureAddOns(
-    input.storageGb,
-    input.transferOutGb
-  );
-
-  return {
-    id: "iaas-ondemand",
-    name: `IaaS On-Demand (${vm.label})`,
-    tagline: `₹${vm.hourlyRateInr}/h per VM · ${vm.capacityRps} rps · Pay only for active hours`,
-    instanceCapacityRps: vm.capacityRps,
-    minActiveInstances: summary.minActiveInstances,
-    peakActiveInstances: summary.peakActiveInstances,
-    avgActiveInstances: summary.avgActiveInstances,
-    averageUtilisation: summary.averageUtilisation,
-    underProvisionedHoursPerDay: summary.underProvisionedHoursPerDay,
-    costs: buildCostBreakdown(computeInr, storageInr, transferOutInr),
-    hourlyProfile,
-    pros: [
-      "Zero upfront commitment; scales down during off-peak hours",
-      "Scales multiple VMs at once after the 1-hour warm-up delay",
-    ],
-    cons: [
-      "Highest per-hour VM rate for steady 24/7 workloads",
-      "1-hour scale-up delay can cause brief lag on sudden spikes",
-    ],
-  };
+/** Monthly cost breakdown for VM-based IaaS options, including chosen VM size. */
+export interface VmOptionCost extends OptionCost {
+  vmSize: VmSize;
 }
 
-/** 2. IaaS Reserved: 40% discount off On-Demand, billed flat 720 h/month. */
-export function evaluateIaaSReserved(input: WorkloadInput): ModelEvaluation {
-  const vm = RATE_CARD.vm[input.vmSize];
-  const hourlyRps = generateHourlyRpsProfile(
-    input.baseRps,
-    input.peakRps,
-    input.peakHoursPerDay
-  );
-  const hourlyProfile = simulateStaticCapacity(hourlyRps, vm.capacityRps);
-  const summary = summarizeSimulation(hourlyProfile, vm.capacityRps);
-
-  const discountedRate =
-    vm.hourlyRateInr * (1 - RATE_CARD.reservedIaaS.discountRate);
-  const computeInr =
-    summary.peakActiveInstances *
-    discountedRate *
-    RATE_CARD.reservedIaaS.billedHoursPerMonth;
-  const { storageInr, transferOutInr } = calculateInfrastructureAddOns(
-    input.storageGb,
-    input.transferOutGb
-  );
-
-  return {
-    id: "iaas-reserved",
-    name: `IaaS Reserved (${vm.label})`,
-    tagline: `40% off (₹${discountedRate.toFixed(2)}/h) · Billed 720 h/month for peak capacity`,
-    instanceCapacityRps: vm.capacityRps,
-    minActiveInstances: summary.minActiveInstances,
-    peakActiveInstances: summary.peakActiveInstances,
-    avgActiveInstances: summary.avgActiveInstances,
-    averageUtilisation: summary.averageUtilisation,
-    underProvisionedHoursPerDay: 0,
-    costs: buildCostBreakdown(computeInr, storageInr, transferOutInr),
-    hourlyProfile,
-    pros: [
-      "40% cheaper per hour than On-Demand for steady traffic",
-      "Peak capacity is always warm — zero scale-up lag",
-    ],
-    cons: [
-      "Charged for all 720 hours/month even when traffic is idle",
-      "Over-provisions during off-peak hours on spiky workloads",
-    ],
-  };
+/** Combined monthly cost output across all 5 service models. */
+export interface AllModelsCost {
+  onDemandIaaS: VmOptionCost;
+  reservedIaaS: VmOptionCost;
+  paas: OptionCost;
+  saas: OptionCost;
+  onPrem: OptionCost;
 }
 
-/** 3. PaaS: managed platform (₹6/h, 150 rps) scaling 1 instance at a time. */
-export function evaluatePaaS(input: WorkloadInput): ModelEvaluation {
-  const { hourlyRateInr, capacityRps, scaleStepInstances } = RATE_CARD.paas;
-  const hourlyRps = generateHourlyRpsProfile(
-    input.baseRps,
-    input.peakRps,
-    input.peakHoursPerDay
+/** Core sizing formula: max(minInstances, ceil(rps / (capacity × 0.7))). */
+export function instancesNeeded(rps: number, capacityRps: number): number {
+  if (rps <= 0) {
+    return SCALING_PARAMS.minInstances;
+  }
+  const effectiveCapacity = capacityRps * SCALING_PARAMS.targetUtilisation;
+  return Math.max(
+    SCALING_PARAMS.minInstances,
+    Math.ceil(rps / effectiveCapacity)
   );
-  const hourlyProfile = simulateElasticScaling(
-    hourlyRps,
-    capacityRps,
-    scaleStepInstances
-  );
-  const summary = summarizeSimulation(hourlyProfile, capacityRps);
-
-  const monthlyInstanceHours =
-    summary.totalActiveInstanceHours * SCALING_PARAMS.daysPerMonth;
-  const computeInr = monthlyInstanceHours * hourlyRateInr;
-  const { storageInr, transferOutInr } = calculateInfrastructureAddOns(
-    input.storageGb,
-    input.transferOutGb
-  );
-
-  return {
-    id: "paas",
-    name: "PaaS (Managed App Platform)",
-    tagline: `₹${hourlyRateInr}/h per instance · ${capacityRps} rps · Scales +${scaleStepInstances} instance/h`,
-    instanceCapacityRps: capacityRps,
-    minActiveInstances: summary.minActiveInstances,
-    peakActiveInstances: summary.peakActiveInstances,
-    avgActiveInstances: summary.avgActiveInstances,
-    averageUtilisation: summary.averageUtilisation,
-    underProvisionedHoursPerDay: summary.underProvisionedHoursPerDay,
-    costs: buildCostBreakdown(computeInr, storageInr, transferOutInr),
-    hourlyProfile,
-    pros: [
-      "Managed OS patching, routing, and deployments — low ops overhead",
-      "Right-sized 150 rps granularity bridges Small and Medium VMs",
-    ],
-    cons: [
-      "Scales only 1 instance per hour — slow to absorb sharp traffic spikes",
-      "Less OS-level customization than raw IaaS VMs",
-    ],
-  };
 }
 
-/** 4. SaaS: turnkey per-user subscription (₹150/user/month). */
-export function evaluateSaaS(input: WorkloadInput): ModelEvaluation {
-  const hourlyRps = generateHourlyRpsProfile(
-    input.baseRps,
-    input.peakRps,
-    input.peakHoursPerDay
-  );
-  const computeInr = input.users * RATE_CARD.saas.monthlyRatePerUserInr;
+/** Computes shared monthly storage and outbound transfer costs. */
+export function computeAddOnCosts(storageGB: number, dataOutGB: number) {
+  const storage = storageGB * RATE_CARD.storage.ratePerGbMonthInr;
+  const transfer = dataOutGB * RATE_CARD.transferOut.ratePerGbInr;
+  return { storage, transfer };
+}
 
-  // SaaS abstracts away infrastructure; we model a flat nominal profile for charts.
-  const hourlyProfile = hourlyRps.map((demandRps, hour) => ({
-    hour,
-    demandRps,
-    requiredInstances: 1,
-    activeInstances: 1,
-    effectiveCapacityRps: demandRps,
-    isUnderProvisioned: false,
-  }));
+/** Rounds an INR amount to 2 decimal places (paise) to eliminate float drift. */
+function roundInr(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
 
+/** Helper to assemble an `OptionCost` with total = compute + storage + transfer. */
+function makeOptionCost(
+  compute: number,
+  storage: number,
+  transfer: number
+): OptionCost {
+  const c = roundInr(compute);
+  const s = roundInr(storage);
+  const t = roundInr(transfer);
   return {
-    id: "saas",
-    name: "SaaS (Per-User Subscription)",
-    tagline: `₹${RATE_CARD.saas.monthlyRatePerUserInr}/user/month · Compute, storage & egress bundled`,
-    instanceCapacityRps: null,
-    minActiveInstances: 0,
-    peakActiveInstances: 0,
-    avgActiveInstances: 0,
-    averageUtilisation: SCALING_PARAMS.targetUtilisation,
-    underProvisionedHoursPerDay: 0,
-    costs: buildCostBreakdown(computeInr, 0, 0),
-    hourlyProfile,
-    pros: [
-      "Zero infrastructure management, scaling, or capacity planning",
-      "Very cost-effective for small teams with predictable user counts",
-    ],
-    cons: [
-      "Costs scale linearly with users — expensive for large consumer apps",
-      "Limited architectural customization and potential vendor lock-in",
-    ],
+    compute: c,
+    storage: s,
+    transfer: t,
+    total: roundInr(c + s + t),
   };
 }
 
 /**
- * 5. On-Premises: hardware equivalent to VM Large (400 rps per server).
- *    ₹2,40,000 CapEx amortized over 36 months + ₹3,000/month OpEx per server.
+ * 1. On-Demand IaaS: evaluates Small, Medium, and Large VMs using hourly
+ *    instance counts over 30 days and returns the cheapest VM size.
  */
-export function evaluateOnPrem(input: WorkloadInput): ModelEvaluation {
-  const { capacityRps, hardwareCapexInr, amortizationMonths, monthlyOpexInr } =
-    RATE_CARD.onPrem;
-  const hourlyRps = generateHourlyRpsProfile(
-    input.baseRps,
-    input.peakRps,
-    input.peakHoursPerDay
+export function calculateOnDemandIaaS(workload: Workload): VmOptionCost {
+  const { storage, transfer } = computeAddOnCosts(
+    workload.storageGB,
+    workload.dataOutGB
   );
-  const hourlyProfile = simulateStaticCapacity(hourlyRps, capacityRps);
-  const summary = summarizeSimulation(hourlyProfile, capacityRps);
+  const vmSizes = Object.keys(RATE_CARD.vm) as VmSize[];
 
-  const serversNeeded = calculateInstancesNeeded(input.peakRps, capacityRps);
-  const monthlyCapexPerServer = hardwareCapexInr / amortizationMonths;
-  const computeInr = serversNeeded * (monthlyCapexPerServer + monthlyOpexInr);
-  const { storageInr, transferOutInr } = calculateInfrastructureAddOns(
-    input.storageGb,
-    input.transferOutGb
+  let best: VmOptionCost | null = null;
+
+  for (const vmSize of vmSizes) {
+    const vm = RATE_CARD.vm[vmSize];
+    const dailyInstanceHours = workload.hourlyRps.reduce(
+      (sum, rps) => sum + instancesNeeded(rps, vm.capacityRps),
+      0
+    );
+    const compute =
+      dailyInstanceHours * SCALING_PARAMS.daysPerMonth * vm.hourlyRateInr;
+    const candidate: VmOptionCost = {
+      ...makeOptionCost(compute, storage, transfer),
+      vmSize,
+    };
+
+    if (best === null || candidate.total < best.total) {
+      best = candidate;
+    }
+  }
+
+  return best!;
+}
+
+/**
+ * 2. Reserved IaaS: 40% off hourly rate, billed flat 720 h/month at peak
+ *    hourly instance count. Evaluates all 3 VM sizes and picks the cheapest.
+ */
+export function calculateReservedIaaS(workload: Workload): VmOptionCost {
+  const { storage, transfer } = computeAddOnCosts(
+    workload.storageGB,
+    workload.dataOutGB
   );
+  const peakRps = Math.max(...workload.hourlyRps, 0);
+  const vmSizes = Object.keys(RATE_CARD.vm) as VmSize[];
+  const discountMultiplier = 1 - RATE_CARD.reservedIaaS.discountRate;
 
+  let best: VmOptionCost | null = null;
+
+  for (const vmSize of vmSizes) {
+    const vm = RATE_CARD.vm[vmSize];
+    const peakInstances = instancesNeeded(peakRps, vm.capacityRps);
+    const compute =
+      peakInstances *
+      vm.hourlyRateInr *
+      discountMultiplier *
+      RATE_CARD.reservedIaaS.billedHoursPerMonth;
+    const candidate: VmOptionCost = {
+      ...makeOptionCost(compute, storage, transfer),
+      vmSize,
+    };
+
+    if (best === null || candidate.total < best.total) {
+      best = candidate;
+    }
+  }
+
+  return best!;
+}
+
+/**
+ * 3. PaaS: max(1, ceil(rps / (150 × 0.7))) per hour × ₹6/h over 30 days.
+ */
+export function calculatePaaS(workload: Workload): OptionCost {
+  const { storage, transfer } = computeAddOnCosts(
+    workload.storageGB,
+    workload.dataOutGB
+  );
+  const dailyInstanceHours = workload.hourlyRps.reduce(
+    (sum, rps) => sum + instancesNeeded(rps, RATE_CARD.paas.capacityRps),
+    0
+  );
+  const compute =
+    dailyInstanceHours *
+    SCALING_PARAMS.daysPerMonth *
+    RATE_CARD.paas.hourlyRateInr;
+
+  return makeOptionCost(compute, storage, transfer);
+}
+
+/**
+ * 4. SaaS: users × ₹150/month; storage and outbound transfer are included.
+ */
+export function calculateSaaS(workload: Workload): OptionCost {
+  const compute = workload.users * RATE_CARD.saas.monthlyRatePerUserInr;
+  return makeOptionCost(compute, 0, 0);
+}
+
+/**
+ * 5. On-Premises: servers = max(1, ceil(peak / (400 × 0.7))), billed at
+ *    (₹2,40,000 / 36 + ₹3,000) per server/month + storage + transfer.
+ */
+export function calculateOnPrem(workload: Workload): OptionCost {
+  const { storage, transfer } = computeAddOnCosts(
+    workload.storageGB,
+    workload.dataOutGB
+  );
+  const peakRps = Math.max(...workload.hourlyRps, 0);
+  const servers = instancesNeeded(peakRps, RATE_CARD.onPrem.capacityRps);
+  const monthlyPerServer =
+    RATE_CARD.onPrem.hardwareCapexInr / RATE_CARD.onPrem.amortizationMonths +
+    RATE_CARD.onPrem.monthlyOpexInr;
+  const compute = servers * monthlyPerServer;
+
+  return makeOptionCost(compute, storage, transfer);
+}
+
+/** Computes monthly costs for all 5 service models in one pure call. */
+export function calculateAllModelCosts(workload: Workload): AllModelsCost {
   return {
-    id: "on-prem",
-    name: "On-Premises (VM Large Equivalent)",
-    tagline: `₹${Math.round(monthlyCapexPerServer + monthlyOpexInr).toLocaleString("en-IN")}/server/mo · ${capacityRps} rps · 36-mo CapEx + OpEx`,
-    instanceCapacityRps: capacityRps,
-    minActiveInstances: summary.minActiveInstances,
-    peakActiveInstances: summary.peakActiveInstances,
-    avgActiveInstances: summary.avgActiveInstances,
-    averageUtilisation: summary.averageUtilisation,
-    underProvisionedHoursPerDay: 0,
-    costs: buildCostBreakdown(computeInr, storageInr, transferOutInr),
-    hourlyProfile,
-    pros: [
-      "Full data sovereignty and predictable hardware cost over 36 months",
-      "Peak capacity is always available with zero cloud scale-up lag",
-    ],
-    cons: [
-      "High upfront CapEx (₹2,40,000 per server) and 3-year hardware lock-in",
-      "Requires in-house ops for power, cooling, and hardware replacement",
-    ],
+    onDemandIaaS: calculateOnDemandIaaS(workload),
+    reservedIaaS: calculateReservedIaaS(workload),
+    paas: calculatePaaS(workload),
+    saas: calculateSaaS(workload),
+    onPrem: calculateOnPrem(workload),
   };
 }
