@@ -21,7 +21,9 @@ import {
 import {
   getScenarioById,
   isDatabaseConfigured,
+  isMissingScenariosTableError,
   listScenarios,
+  MISSING_TABLE_ERROR_MESSAGE,
   type ScenarioRecord,
 } from "@/lib/db";
 import { formatHour, formatInr } from "@/lib/format";
@@ -58,8 +60,10 @@ export default async function ComparePage({
   if (dbConfigured) {
     try {
       scenarios = await listScenarios();
-    } catch {
-      dbError = "Could not load saved scenarios from Neon Postgres.";
+    } catch (error) {
+      dbError = isMissingScenariosTableError(error)
+        ? MISSING_TABLE_ERROR_MESSAGE
+        : "Could not load saved scenarios from Neon Postgres.";
     }
   }
 
@@ -82,8 +86,10 @@ export default async function ComparePage({
       } else if (!scenarioB) {
         lookupError = `Scenario B (${idB}) was not found.`;
       }
-    } catch {
-      lookupError = "Error fetching the selected scenarios from Neon Postgres.";
+    } catch (error) {
+      lookupError = isMissingScenariosTableError(error)
+        ? MISSING_TABLE_ERROR_MESSAGE
+        : "Error fetching the selected scenarios from Neon Postgres.";
     }
   }
 

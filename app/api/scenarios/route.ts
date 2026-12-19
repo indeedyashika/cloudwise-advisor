@@ -16,7 +16,9 @@ import { calculateBreakEven } from "@/lib/breakeven";
 import { calculateAllModelCosts } from "@/lib/cost";
 import {
   isDatabaseConfigured,
+  isMissingScenariosTableError,
   listScenarios,
+  MISSING_TABLE_ERROR_MESSAGE,
   saveScenario,
   type EstimateResult,
 } from "@/lib/db";
@@ -41,7 +43,11 @@ export async function GET() {
   } catch (error) {
     console.error("GET /api/scenarios failed:", error);
     return NextResponse.json(
-      { error: "Could not load scenarios from Neon Postgres." },
+      {
+        error: isMissingScenariosTableError(error)
+          ? MISSING_TABLE_ERROR_MESSAGE
+          : "Could not load scenarios from Neon Postgres.",
+      },
       { status: 500 }
     );
   }
@@ -124,7 +130,11 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("POST /api/scenarios failed:", error);
     return NextResponse.json(
-      { error: "Could not save scenario to Neon Postgres." },
+      {
+        error: isMissingScenariosTableError(error)
+          ? MISSING_TABLE_ERROR_MESSAGE
+          : "Could not save scenario to Neon Postgres.",
+      },
       { status: 500 }
     );
   }

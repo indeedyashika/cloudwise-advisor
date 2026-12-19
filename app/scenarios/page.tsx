@@ -14,7 +14,9 @@ import { Card, EmptyIllustration } from "@/components/ui";
 import { RATE_CARD } from "@/config/params";
 import {
   isDatabaseConfigured,
+  isMissingScenariosTableError,
   listScenarios,
+  MISSING_TABLE_ERROR_MESSAGE,
   type ScenarioRecord,
 } from "@/lib/db";
 import { formatInr } from "@/lib/format";
@@ -60,8 +62,10 @@ export default async function ScenariosListPage() {
   if (dbConfigured) {
     try {
       scenarios = await listScenarios();
-    } catch {
-      loadError = "Could not connect to Neon Postgres. Check DATABASE_URL.";
+    } catch (error) {
+      loadError = isMissingScenariosTableError(error)
+        ? MISSING_TABLE_ERROR_MESSAGE
+        : "Could not connect to Neon Postgres. Check DATABASE_URL.";
     }
   }
 

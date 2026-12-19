@@ -12,7 +12,9 @@ import {
   deleteScenario,
   getScenarioById,
   isDatabaseConfigured,
+  isMissingScenariosTableError,
   isValidUuid,
+  MISSING_TABLE_ERROR_MESSAGE,
 } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +51,11 @@ export async function GET(
   } catch (error) {
     console.error("GET /api/scenarios/[id] failed:", error);
     return NextResponse.json(
-      { error: "Could not fetch scenario from Neon Postgres." },
+      {
+        error: isMissingScenariosTableError(error)
+          ? MISSING_TABLE_ERROR_MESSAGE
+          : "Could not fetch scenario from Neon Postgres.",
+      },
       { status: 500 }
     );
   }
@@ -89,7 +95,11 @@ export async function DELETE(
   } catch (error) {
     console.error("DELETE /api/scenarios/[id] failed:", error);
     return NextResponse.json(
-      { error: "Could not delete scenario." },
+      {
+        error: isMissingScenariosTableError(error)
+          ? MISSING_TABLE_ERROR_MESSAGE
+          : "Could not delete scenario.",
+      },
       { status: 500 }
     );
   }

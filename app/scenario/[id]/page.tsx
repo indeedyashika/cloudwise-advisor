@@ -15,7 +15,9 @@ import { calculateBreakEven } from "@/lib/breakeven";
 import {
   getScenarioById,
   isDatabaseConfigured,
+  isMissingScenariosTableError,
   isValidUuid,
+  MISSING_TABLE_ERROR_MESSAGE,
 } from "@/lib/db";
 import { calculateOptimalMixedIaaS } from "@/lib/mixed";
 
@@ -59,18 +61,22 @@ export default async function SavedScenarioDetailPage({
   let scenario = null;
   try {
     scenario = await getScenarioById(params.id);
-  } catch {
+  } catch (error) {
+    const isMissingTable = isMissingScenariosTableError(error);
     return (
       <div className="pb-10">
         <AppHeader />
         <main className="mx-auto max-w-lg px-5 pt-12">
           <div className="rounded-card bg-surface p-8 text-center shadow-card">
             <h1 className="text-lg font-bold text-danger">
-              Database Temporarily Unavailable
+              {isMissingTable
+                ? "Database Table Missing"
+                : "Database Temporarily Unavailable"}
             </h1>
             <p className="mt-2 text-sm text-muted">
-              CloudWise could not reach Neon Postgres right now. Please try
-              again in a moment or run a new stateless estimate.
+              {isMissingTable
+                ? MISSING_TABLE_ERROR_MESSAGE
+                : "CloudWise could not reach Neon Postgres right now. Please try again in a moment or run a new stateless estimate."}
             </p>
             <div className="mt-6 flex justify-center gap-2">
               <Link

@@ -49,6 +49,27 @@ export function isValidUuid(id: string): boolean {
   return UUID_REGEX.test(id);
 }
 
+export const MISSING_TABLE_ERROR_MESSAGE =
+  "Database table missing. Run db/schema.sql in the Neon SQL Editor.";
+
+/** Returns true when Postgres reports that the `scenarios` relation is missing. */
+export function isMissingScenariosTableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const err = error as { code?: unknown; message?: unknown };
+  if (err.code === "42P01") {
+    return true;
+  }
+  if (
+    typeof err.message === "string" &&
+    /relation\s+"?scenarios"?\s+does not exist/i.test(err.message)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /** Creates a stateless Neon HTTP SQL client using `DATABASE_URL`. */
 function getSqlClient() {
   const url = process.env.DATABASE_URL?.trim();
@@ -56,21 +77,6 @@ function getSqlClient() {
     throw new Error("DATABASE_URL environment variable is not configured.");
   }
   return neon(url);
-}
-
-/** Ensures the `scenarios` table exists in Neon Postgres. */
-async function ensureSchema() {
-  const sql = getSqlClient();
-  await sql`CREATE EXTENSION IF NOT EXISTS pgcrypto`;
-  await sql`
-    CREATE TABLE IF NOT EXISTS scenarios (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      name text NOT NULL,
-      workload jsonb NOT NULL,
-      result jsonb NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now()
-    )
-  `;
 }
 
 /** Maps a raw Postgres row to a typed `ScenarioRecord`. */
@@ -86,7 +92,6 @@ function mapScenarioRow(row: Record<string, unknown>): ScenarioRecord {
 
 /** Lists recent saved scenarios ordered newest first. */
 export async function listScenarios(): Promise<ScenarioRecord[]> {
-  await ensureSchema();
   const sql = getSqlClient();
   const rows = await sql`
     SELECT id, name, workload, result, created_at
@@ -104,7 +109,6 @@ export async function getScenarioById(
   if (!isValidUuid(id)) {
     return null;
   }
-  await ensureSchema();
   const sql = getSqlClient();
   const rows = await sql`
     SELECT id, name, workload, result, created_at
@@ -124,7 +128,6 @@ export async function saveScenario(
   workload: RecommendationInput,
   result: EstimateResult
 ): Promise<ScenarioRecord> {
-  await ensureSchema();
   const sql = getSqlClient();
   const trimmedName =
     name.trim().slice(0, INPUT_LIMITS.scenarioNameMaxLength) ||
@@ -147,7 +150,6 @@ export async function deleteScenario(id: string): Promise<boolean> {
   if (!isValidUuid(id)) {
     return false;
   }
-  await ensureSchema();
   const sql = getSqlClient();
   const rows = await sql`
     DELETE FROM scenarios
