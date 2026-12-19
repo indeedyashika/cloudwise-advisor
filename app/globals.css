@@ -53,3 +53,19 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Subtle entrance animation for <Logo animated /> */
+@keyframes cw-stroke-draw {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cw-logo-stroke {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: cw-stroke-draw 0.9s ease-out forwards;
+}

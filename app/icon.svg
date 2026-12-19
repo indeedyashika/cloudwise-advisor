@@ -1,0 +1,11 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Near-black rounded-square mark -->
+  <rect width="64" height="64" rx="16" fill="#111111"/>
+  <!-- Four elasticity step bars (Bar 3 shorter = 1-hour scale-up delay) -->
+  <rect x="10" y="35" width="8" height="13" rx="4" fill="#FFFFFF"/>
+  <rect x="22" y="22" width="8" height="26" rx="4" fill="#FFFFFF"/>
+  <rect x="34" y="29" width="8" height="19" rx="4" fill="#FDEBE2"/>
+  <rect x="46" y="20" width="8" height="28" rx="4" fill="#FFFFFF"/>
+  <!-- Continuous orange two-hump cloud silhouette joining the bar tops -->
+  <path d="M 10 35 C 14 17, 29 14, 35 27 C 40 15, 51 14, 54 25" stroke="#E8622A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

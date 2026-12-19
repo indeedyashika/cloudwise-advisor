@@ -17,6 +17,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import Logo from "./Logo";
 
 interface AppHeaderProps {
   title?: string;
@@ -55,13 +56,12 @@ export default function AppHeader({
         <div className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:items-center">
           {/* Top row on mobile: Logo (left) + Save button (right) */}
           <div className="flex items-center justify-between gap-3 lg:col-span-3">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-light text-xs font-extrabold text-surface shadow-accent transition group-hover:scale-105">
-                CW
-              </div>
-              <span className="text-base font-extrabold tracking-tight text-ink">
-                CloudWise
-              </span>
+            <Link
+              href="/"
+              className="transition hover:opacity-90"
+              aria-label="CloudWise Home"
+            >
+              <Logo size={36} showWordmark animated />
             </Link>
 
             {/* Mobile Save Scenario button */}
