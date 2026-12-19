@@ -2,19 +2,142 @@
  * ============================================================================
  * CloudWise — Input Validation & Sanitization (/lib/validation.ts)
  * ============================================================================
- * Pure validation helper used by both API routes and UI forms so invalid or
- * out-of-range payloads are rejected consistently using `INPUT_LIMITS`.
+ * Pure validation helpers used by the Home page workload form and API routes.
+ * Enforces non-negative values and exact 24 hourly traffic readings using
+ * constants from `/config/params.ts`.
  */
 
 import {
   DEFAULT_WORKLOAD,
   INPUT_LIMITS,
   RATE_CARD,
+  SCALING_PARAMS,
   type VmSize,
 } from "@/config/params";
+import type { RecommendationInput } from "./recommend";
 import type { WorkloadInput } from "./types";
 
-function clampNumber(value: unknown, fallback: number, min: number, max: number) {
+/** Raw string-backed form state so users can type freely before validation. */
+export interface WorkloadFormDraft {
+  users: string;
+  hourlyRps: string[];
+  storageGB: string;
+  dataOutGB: string;
+  needsOsControl: boolean;
+  dataOnCampus: boolean;
+  offTheShelf: boolean;
+  sharedByStartups: boolean;
+}
+
+/** Inline validation errors keyed by field name (plus per-hour errors). */
+export interface WorkloadFormErrors {
+  users?: string;
+  storageGB?: string;
+  dataOutGB?: string;
+  hourlyRps?: string;
+  hourlyErrors: Record<number, string>;
+}
+
+/** Result of validating the 24-hour home-page workload form. */
+export interface WorkloadValidationResult {
+  isValid: boolean;
+  errors: WorkloadFormErrors;
+  workload: RecommendationInput | null;
+}
+
+function parseNonNegativeNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num)) return null;
+  return num;
+}
+
+/**
+ * Pure validator for the 24-hour Workload Form:
+ * - Rejects negative numbers and blank/non-numeric fields
+ * - Requires all 24 hourly traffic inputs (`SCALING_PARAMS.hoursPerDay`)
+ */
+export function validateWorkloadForm(
+  draft: WorkloadFormDraft
+): WorkloadValidationResult {
+  const errors: WorkloadFormErrors = { hourlyErrors: {} };
+
+  const users = parseNonNegativeNumber(draft.users);
+  if (users === null) {
+    errors.users = "Enter a valid number of users.";
+  } else if (users < 0) {
+    errors.users = "Users cannot be negative.";
+  }
+
+  const storageGB = parseNonNegativeNumber(draft.storageGB);
+  if (storageGB === null) {
+    errors.storageGB = "Enter a valid storage value (GB).";
+  } else if (storageGB < 0) {
+    errors.storageGB = "Storage GB cannot be negative.";
+  }
+
+  const dataOutGB = parseNonNegativeNumber(draft.dataOutGB);
+  if (dataOutGB === null) {
+    errors.dataOutGB = "Enter a valid data-out value (GB).";
+  } else if (dataOutGB < 0) {
+    errors.dataOutGB = "Data-out GB cannot be negative.";
+  }
+
+  const parsedHours: number[] = [];
+  if (draft.hourlyRps.length !== SCALING_PARAMS.hoursPerDay) {
+    errors.hourlyRps = `Exactly ${SCALING_PARAMS.hoursPerDay} hourly traffic values are required.`;
+  } else {
+    for (let h = 0; h < SCALING_PARAMS.hoursPerDay; h++) {
+      const val = parseNonNegativeNumber(draft.hourlyRps[h] ?? "");
+      if (val === null) {
+        errors.hourlyErrors[h] = "Required";
+      } else if (val < 0) {
+        errors.hourlyErrors[h] = "Must be ≥ 0";
+      } else {
+        parsedHours.push(val);
+      }
+    }
+
+    const badHourCount = Object.keys(errors.hourlyErrors).length;
+    if (badHourCount > 0) {
+      errors.hourlyRps = `${badHourCount} of ${SCALING_PARAMS.hoursPerDay} hourly traffic inputs are missing or negative. All 24 values must be ≥ 0.`;
+    }
+  }
+
+  const isValid =
+    !errors.users &&
+    !errors.storageGB &&
+    !errors.dataOutGB &&
+    !errors.hourlyRps &&
+    parsedHours.length === SCALING_PARAMS.hoursPerDay;
+
+  if (!isValid || users === null || storageGB === null || dataOutGB === null) {
+    return { isValid: false, errors, workload: null };
+  }
+
+  return {
+    isValid: true,
+    errors,
+    workload: {
+      users,
+      hourlyRps: parsedHours,
+      storageGB,
+      dataOutGB,
+      needsOsControl: draft.needsOsControl,
+      dataOnCampus: draft.dataOnCampus,
+      offTheShelf: draft.offTheShelf,
+      sharedByStartups: draft.sharedByStartups,
+    },
+  };
+}
+
+function clampNumber(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number
+) {
   const num = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(num)) {
     return fallback;
@@ -27,7 +150,7 @@ function isValidVmSize(value: unknown): value is VmSize {
 }
 
 /**
- * Converts untrusted JSON into a safe, bounded `WorkloadInput`.
+ * Converts untrusted JSON into a safe, bounded `WorkloadInput` for `/api/analyze`.
  * Guarantees `peakRps >= baseRps`.
  */
 export function sanitizeWorkloadInput(raw: unknown): WorkloadInput {

@@ -118,6 +118,48 @@ export const RECOMMENDATION_PARAMS = {
   fewUsersThreshold: 50,
 } as const;
 
+/**
+ * 24-hour workload templates rendered on the home page.
+ * Each template supplies exact 24 hourly RPS values (00:00–23:00) plus
+ * realistic storage, egress, user count, and policy flags.
+ */
+export const WORKLOAD_TEMPLATES = {
+  collegeErp: {
+    id: "college-erp",
+    label: "College ERP",
+    description:
+      "Campus attendance & grading portal — busy 09:00–17:00, data stays on campus.",
+    users: 1200,
+    hourlyRps: [
+      15, 10, 10, 10, 10, 15, 30, 60, 120, 260, 320, 300,
+      240, 280, 310, 290, 220, 110, 60, 45, 40, 30, 25, 20,
+    ],
+    storageGB: 500,
+    dataOutGB: 300,
+    needsOsControl: false,
+    dataOnCampus: true,
+    offTheShelf: false,
+    sharedByStartups: false,
+  },
+  foodDelivery: {
+    id: "food-delivery",
+    label: "Food delivery",
+    description:
+      "Consumer ordering app — sharp lunch (12–14h) & dinner (19–22h) spikes.",
+    users: 5000,
+    hourlyRps: [
+      25, 15, 10, 10, 10, 15, 25, 45, 70, 80, 95, 160,
+      480, 520, 260, 110, 90, 120, 220, 640, 720, 560, 240, 80,
+    ],
+    storageGB: 800,
+    dataOutGB: 1200,
+    needsOsControl: false,
+    dataOnCampus: false,
+    offTheShelf: false,
+    sharedByStartups: false,
+  },
+} as const;
+
 /** Safe validation bounds for user inputs and API requests. */
 export const INPUT_LIMITS = {
   baseRps: { min: 1, max: 10_000 },

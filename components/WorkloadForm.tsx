@@ -2,251 +2,314 @@
 
 /**
  * ============================================================================
- * CloudWise — Workload Input Form (/components/WorkloadForm.tsx)
+ * CloudWise — 24-Hour Workload Form (/components/WorkloadForm.tsx)
  * ============================================================================
- * Controlled form for editing workload parameters and applying demo presets.
- * All limits and VM options are imported directly from `/config/params.ts`.
+ * Collects:
+ *   - Users, Storage (GB), Data-Out (GB)
+ *   - OS-control toggle (`needsOsControl`) & Data-on-campus toggle (`dataOnCampus`)
+ *   - Optional organizational toggles (`offTheShelf`, `sharedByStartups`)
+ *   - 24 hourly RPS inputs (00:00–23:00), fillable via "College ERP" or
+ *     "Food delivery" templates from `/config/params.ts`
+ *
+ * Uses `noValidate` so our pure `/lib/validation.ts` validator displays clear,
+ * consistent inline errors (no negatives, all 24 values required).
  */
 
-import {
-  INPUT_LIMITS,
-  RATE_CARD,
-  WORKLOAD_PRESETS,
-  type VmSize,
-} from "@/config/params";
-import type { WorkloadInput } from "@/lib/types";
+import { WORKLOAD_TEMPLATES } from "@/config/params";
+import { formatHour } from "@/lib/format";
+import type {
+  WorkloadFormDraft,
+  WorkloadFormErrors,
+} from "@/lib/validation";
 
 interface WorkloadFormProps {
-  input: WorkloadInput;
-  onChange: (next: WorkloadInput) => void;
-  onSave: () => void;
-  isSaving: boolean;
-  dbConfigured: boolean;
+  draft: WorkloadFormDraft;
+  errors: WorkloadFormErrors;
+  onChange: (next: WorkloadFormDraft) => void;
+  onSubmit: () => void;
 }
 
 export default function WorkloadForm({
-  input,
+  draft,
+  errors,
   onChange,
-  onSave,
-  isSaving,
-  dbConfigured,
+  onSubmit,
 }: WorkloadFormProps) {
-  function updateField<K extends keyof WorkloadInput>(
-    key: K,
-    value: WorkloadInput[K]
+  function applyTemplate(
+    template: (typeof WORKLOAD_TEMPLATES)[keyof typeof WORKLOAD_TEMPLATES]
   ) {
-    const next = { ...input, [key]: value };
-    // Keep peakRps >= baseRps whenever baseRps increases.
-    if (key === "baseRps" && next.peakRps < next.baseRps) {
-      next.peakRps = next.baseRps;
-    }
-    onChange(next);
+    onChange({
+      users: String(template.users),
+      hourlyRps: template.hourlyRps.map(String),
+      storageGB: String(template.storageGB),
+      dataOutGB: String(template.dataOutGB),
+      needsOsControl: template.needsOsControl,
+      dataOnCampus: template.dataOnCampus,
+      offTheShelf: template.offTheShelf,
+      sharedByStartups: template.sharedByStartups,
+    });
   }
 
-  const vmSizes = Object.values(RATE_CARD.vm);
+  function updateHour(hourIndex: number, value: string) {
+    const nextHours = [...draft.hourlyRps];
+    nextHours[hourIndex] = value;
+    onChange({ ...draft, hourlyRps: nextHours });
+  }
+
+  function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    onSubmit();
+  }
+
+  const templates = [
+    WORKLOAD_TEMPLATES.collegeErp,
+    WORKLOAD_TEMPLATES.foodDelivery,
+  ];
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <form
+      onSubmit={handleFormSubmit}
+      noValidate
+      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
+      {/* Header + Template Buttons */}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
-            Workload Profile
+            Workload Configuration
           </h2>
           <p className="text-xs text-slate-500">
-            Adjust traffic, users, storage, and egress to recalculate live.
+            Load a template or enter your 24-hour traffic profile and submit.
           </p>
         </div>
-      </div>
 
-      {/* Quick Demo Presets */}
-      <div className="mb-5">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-          Demo Presets
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {WORKLOAD_PRESETS.map((preset) => (
+        <div className="flex flex-wrap gap-2">
+          {templates.map((tpl) => (
             <button
-              key={preset.id}
+              key={tpl.id}
               type="button"
-              onClick={() => onChange({ ...preset.workload })}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-indigo-300 hover:bg-indigo-50"
+              onClick={() => applyTemplate(tpl)}
+              title={tpl.description}
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
             >
-              <div className="text-xs font-semibold text-slate-800">
-                {preset.label}
-              </div>
-              <div className="text-[11px] text-slate-500 line-clamp-1">
-                {preset.description}
-              </div>
+              Template: {tpl.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Scenario Name */}
-      <div className="mb-4">
-        <label className="mb-1 block text-xs font-medium text-slate-700">
-          Scenario Name
-        </label>
-        <input
-          type="text"
-          maxLength={INPUT_LIMITS.scenarioNameMaxLength}
-          value={input.scenarioName}
-          onChange={(e) => updateField("scenarioName", e.target.value)}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-        />
-      </div>
-
-      {/* Traffic Inputs */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      {/* Core Numeric Fields: Users, Storage GB, Data-Out GB */}
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Base RPS
+          <label
+            htmlFor="field-users"
+            className="mb-1 block text-xs font-medium text-slate-700"
+          >
+            Users
           </label>
           <input
+            id="field-users"
             type="number"
-            min={INPUT_LIMITS.baseRps.min}
-            max={INPUT_LIMITS.baseRps.max}
-            value={input.baseRps}
-            onChange={(e) => updateField("baseRps", Number(e.target.value) || 1)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            inputMode="numeric"
+            value={draft.users}
+            onChange={(e) => onChange({ ...draft, users: e.target.value })}
+            className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+              errors.users
+                ? "border-rose-400 bg-rose-50/40 focus:ring-rose-100"
+                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+            }`}
           />
+          {errors.users && (
+            <p className="mt-1 text-xs font-medium text-rose-600">
+              {errors.users}
+            </p>
+          )}
         </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Peak RPS
-          </label>
-          <input
-            type="number"
-            min={input.baseRps}
-            max={INPUT_LIMITS.peakRps.max}
-            value={input.peakRps}
-            onChange={(e) =>
-              updateField(
-                "peakRps",
-                Math.max(input.baseRps, Number(e.target.value) || input.baseRps)
-              )
-            }
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-      </div>
 
-      {/* Peak Hours Slider */}
-      <div className="mb-4">
-        <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700">
-          <span>Peak Hours / Day</span>
-          <span className="rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
-            {input.peakHoursPerDay} h / 24 h
-          </span>
-        </div>
-        <input
-          type="range"
-          min={INPUT_LIMITS.peakHoursPerDay.min}
-          max={INPUT_LIMITS.peakHoursPerDay.max}
-          value={input.peakHoursPerDay}
-          onChange={(e) =>
-            updateField("peakHoursPerDay", Number(e.target.value))
-          }
-          className="w-full accent-indigo-600"
-        />
-      </div>
-
-      {/* Users, Storage, Transfer Out */}
-      <div className="grid grid-cols-3 gap-3 mb-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Users (SaaS)
-          </label>
-          <input
-            type="number"
-            min={INPUT_LIMITS.users.min}
-            max={INPUT_LIMITS.users.max}
-            value={input.users}
-            onChange={(e) => updateField("users", Number(e.target.value) || 1)}
-            className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
+          <label
+            htmlFor="field-storage"
+            className="mb-1 block text-xs font-medium text-slate-700"
+          >
             Storage (GB)
           </label>
           <input
+            id="field-storage"
             type="number"
-            min={INPUT_LIMITS.storageGb.min}
-            max={INPUT_LIMITS.storageGb.max}
-            value={input.storageGb}
-            onChange={(e) =>
-              updateField("storageGb", Math.max(0, Number(e.target.value) || 0))
-            }
-            className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            inputMode="numeric"
+            value={draft.storageGB}
+            onChange={(e) => onChange({ ...draft, storageGB: e.target.value })}
+            className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+              errors.storageGB
+                ? "border-rose-400 bg-rose-50/40 focus:ring-rose-100"
+                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+            }`}
           />
+          {errors.storageGB && (
+            <p className="mt-1 text-xs font-medium text-rose-600">
+              {errors.storageGB}
+            </p>
+          )}
         </div>
+
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
-            Egress (GB)
+          <label
+            htmlFor="field-dataout"
+            className="mb-1 block text-xs font-medium text-slate-700"
+          >
+            Data-Out / Egress (GB)
           </label>
           <input
+            id="field-dataout"
             type="number"
-            min={INPUT_LIMITS.transferOutGb.min}
-            max={INPUT_LIMITS.transferOutGb.max}
-            value={input.transferOutGb}
-            onChange={(e) =>
-              updateField(
-                "transferOutGb",
-                Math.max(0, Number(e.target.value) || 0)
-              )
-            }
-            className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            inputMode="numeric"
+            value={draft.dataOutGB}
+            onChange={(e) => onChange({ ...draft, dataOutGB: e.target.value })}
+            className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+              errors.dataOutGB
+                ? "border-rose-400 bg-rose-50/40 focus:ring-rose-100"
+                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+            }`}
           />
+          {errors.dataOutGB && (
+            <p className="mt-1 text-xs font-medium text-rose-600">
+              {errors.dataOutGB}
+            </p>
+          )}
         </div>
       </div>
 
-      {/* IaaS VM Size Selector */}
-      <div className="mb-5">
-        <label className="mb-1.5 block text-xs font-medium text-slate-700">
-          IaaS VM Tier (On-Demand &amp; Reserved)
+      {/* Policy & Qualification Toggles */}
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+          <div>
+            <div className="text-xs font-semibold text-slate-800">
+              OS Control
+            </div>
+            <div className="text-[11px] text-slate-500">Root / kernel access</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={draft.needsOsControl}
+            onChange={(e) =>
+              onChange({ ...draft, needsOsControl: e.target.checked })
+            }
+            className="h-4 w-4 accent-indigo-600"
+          />
         </label>
-        <div className="grid grid-cols-3 gap-2">
-          {vmSizes.map((vm) => {
-            const active = input.vmSize === vm.id;
+
+        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+          <div>
+            <div className="text-xs font-semibold text-slate-800">
+              Data On Campus
+            </div>
+            <div className="text-[11px] text-slate-500">Local residency</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={draft.dataOnCampus}
+            onChange={(e) =>
+              onChange({ ...draft, dataOnCampus: e.target.checked })
+            }
+            className="h-4 w-4 accent-indigo-600"
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+          <div>
+            <div className="text-xs font-semibold text-slate-800">
+              Off-the-Shelf
+            </div>
+            <div className="text-[11px] text-slate-500">Ready-made app</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={draft.offTheShelf}
+            onChange={(e) =>
+              onChange({ ...draft, offTheShelf: e.target.checked })
+            }
+            className="h-4 w-4 accent-indigo-600"
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+          <div>
+            <div className="text-xs font-semibold text-slate-800">
+              Shared Startups
+            </div>
+            <div className="text-[11px] text-slate-500">Peer community</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={draft.sharedByStartups}
+            onChange={(e) =>
+              onChange({ ...draft, sharedByStartups: e.target.checked })
+            }
+            className="h-4 w-4 accent-indigo-600"
+          />
+        </label>
+      </div>
+
+      {/* 24 Hourly Traffic Inputs (RPS) */}
+      <div className="mb-5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <label className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+            24-Hour Traffic Profile (Requests / sec)
+          </label>
+          <span className="text-[11px] text-slate-500">
+            All 24 hours required (≥ 0)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+          {draft.hourlyRps.map((val, hour) => {
+            const hourErr = errors.hourlyErrors[hour];
             return (
-              <button
-                key={vm.id}
-                type="button"
-                onClick={() => updateField("vmSize", vm.id as VmSize)}
-                className={`rounded-lg border px-2.5 py-2 text-center transition ${
-                  active
-                    ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300"
-                }`}
-              >
-                <div className="text-xs font-semibold">{vm.label}</div>
-                <div
-                  className={`text-[11px] ${
-                    active ? "text-indigo-100" : "text-slate-500"
-                  }`}
+              <div key={hour} className="flex flex-col">
+                <label
+                  htmlFor={`hour-${hour}`}
+                  className="mb-0.5 text-[10px] font-medium text-slate-500"
                 >
-                  ₹{vm.hourlyRateInr}/h · {vm.capacityRps} rps
-                </div>
-              </button>
+                  {formatHour(hour)}
+                </label>
+                <input
+                  id={`hour-${hour}`}
+                  type="number"
+                  inputMode="numeric"
+                  value={val}
+                  onChange={(e) => updateHour(hour, e.target.value)}
+                  className={`w-full rounded-md border px-2 py-1.5 text-xs focus:outline-none focus:ring-2 ${
+                    hourErr
+                      ? "border-rose-400 bg-rose-50/60 focus:ring-rose-100"
+                      : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+                  }`}
+                />
+                {hourErr && (
+                  <span className="mt-0.5 text-[10px] font-medium text-rose-600">
+                    {hourErr}
+                  </span>
+                )}
+              </div>
             );
           })}
         </div>
+
+        {errors.hourlyRps && (
+          <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            {errors.hourlyRps}
+          </p>
+        )}
       </div>
 
-      {/* Save to Neon Postgres */}
-      <button
-        type="button"
-        onClick={onSave}
-        disabled={isSaving || !dbConfigured}
-        className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
-      >
-        {isSaving
-          ? "Saving to Neon Postgres..."
-          : dbConfigured
-          ? "Save Scenario to Neon Postgres"
-          : "Configure DATABASE_URL to Save Scenarios"}
-      </button>
-    </section>
+      {/* Submit Button */}
+      <div className="flex items-center justify-end">
+        <button
+          type="submit"
+          className="w-full rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 sm:w-auto"
+        >
+          Analyze Workload
+        </button>
+      </div>
+    </form>
   );
 }

@@ -12,7 +12,10 @@ import {
   generateHourlyRpsProfile,
   simulateElasticScaling,
 } from "@/lib/sizing";
-import { sanitizeWorkloadInput } from "@/lib/validation";
+import {
+  sanitizeWorkloadInput,
+  validateWorkloadForm,
+} from "@/lib/validation";
 
 describe("PaaS scaling simulation", () => {
   it("respects 1-hour scale-up delay and scales 1 instance at a time", () => {
@@ -69,5 +72,49 @@ describe("Health payload helper", () => {
       problem: 2,
       commit: "abcdef1",
     });
+  });
+});
+
+describe("validateWorkloadForm", () => {
+  it("rejects negative values and missing hourly readings with inline errors", () => {
+    const hours = Array(24).fill("50");
+    hours[5] = "-10";
+    hours[12] = "";
+
+    const res = validateWorkloadForm({
+      users: "-5",
+      hourlyRps: hours,
+      storageGB: "-1",
+      dataOutGB: "100",
+      needsOsControl: false,
+      dataOnCampus: false,
+      offTheShelf: false,
+      sharedByStartups: false,
+    });
+
+    expect(res.isValid).toBe(false);
+    expect(res.errors.users).toBeDefined();
+    expect(res.errors.storageGB).toBeDefined();
+    expect(res.errors.dataOutGB).toBeUndefined();
+    expect(res.errors.hourlyErrors[5]).toBe("Must be ≥ 0");
+    expect(res.errors.hourlyErrors[12]).toBe("Required");
+    expect(res.errors.hourlyRps).toContain("2 of 24");
+  });
+
+  it("accepts a valid 24-hour workload draft", () => {
+    const res = validateWorkloadForm({
+      users: "100",
+      hourlyRps: Array(24).fill("80"),
+      storageGB: "200",
+      dataOutGB: "150",
+      needsOsControl: true,
+      dataOnCampus: false,
+      offTheShelf: false,
+      sharedByStartups: false,
+    });
+
+    expect(res.isValid).toBe(true);
+    expect(res.workload?.hourlyRps).toHaveLength(24);
+    expect(res.workload?.users).toBe(100);
   });
 });
