@@ -182,7 +182,7 @@ export const INPUT_LIMITS = {
   storageGb: { min: 0, max: 10_000_000 },
   transferOutGb: { min: 0, max: 10_000_000 },
   scenarioNameMaxLength: 80,
-  maxSavedScenarios: 25,
+  maxSavedScenarios: 100,
 } as const;
 
 export type VmSize = keyof typeof RATE_CARD.vm;

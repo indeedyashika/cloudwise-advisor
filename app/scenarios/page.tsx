@@ -9,7 +9,6 @@
 import { unstable_noStore as noStore } from "next/cache";
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
-import DeleteScenarioButton from "@/components/DeleteScenarioButton";
 import { Card, EmptyIllustration } from "@/components/ui";
 import { RATE_CARD } from "@/config/params";
 import {
@@ -175,8 +174,10 @@ export default async function ScenariosListPage() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-                    <DeleteScenarioButton id={item.id} name={item.name} />
+                  <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+                    <span className="font-mono text-[11px] text-subtle">
+                      {item.id.slice(0, 8)}
+                    </span>
                     <Link
                       href={`/scenario/${item.id}`}
                       className="rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-surface transition hover:bg-accent"

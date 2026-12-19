@@ -232,9 +232,8 @@ Returns `400 Bad Request` with `{ "error": "..." }` on invalid, negative, oversi
 }
 ```
 
-#### 5. `GET /api/scenarios/[id]` & `DELETE /api/scenarios/[id]`
+#### 5. `GET /api/scenarios/[id]`
 - `GET` returns `200 OK` with `{ "scenario": { ... } }` or `404 Not Found` with `{ "error": "Scenario not found." }`.
-- `DELETE` returns `200 OK` with `{ "deleted": true, "id": "..." }` or `404 Not Found`.
 
 ---
 

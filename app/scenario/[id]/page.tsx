@@ -7,7 +7,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
-import DeleteScenarioButton from "@/components/DeleteScenarioButton";
 import ExportPdfButton from "@/components/ExportPdfButton";
 import ResultsGrid from "@/components/ResultsGrid";
 import { Card, EmptyIllustration } from "@/components/ui";
@@ -115,18 +114,11 @@ export default async function SavedScenarioDetailPage({
         title={scenario.name}
         subtitle={`Saved ${new Date(scenario.createdAt).toLocaleString("en-IN")}`}
         rightSlot={
-          <div className="flex items-center gap-2">
-            <DeleteScenarioButton
-              id={scenario.id}
-              name={scenario.name}
-              redirectOnDelete
-            />
-            <ExportPdfButton
-              scenario={scenario}
-              breakEven={breakEven}
-              mixedIaaS={mixedIaaS}
-            />
-          </div>
+          <ExportPdfButton
+            scenario={scenario}
+            breakEven={breakEven}
+            mixedIaaS={mixedIaaS}
+          />
         }
       />
 
