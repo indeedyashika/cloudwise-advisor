@@ -4,20 +4,21 @@
  * ============================================================================
  * CloudWise — Home Dashboard Container (/components/CloudWiseDashboard.tsx)
  * ============================================================================
- * Orchestrates the 24-hour WorkloadForm, inline validation, and submit-driven
- * results:
- *   1. Recommendation with input-specific reasons (`lib/recommend.ts`)
- *   2. 30-day Cost Comparison Table (`lib/cost.ts`)
- *   3. Recharts Elasticity & SLA Breach Chart (`lib/elasticity.ts`)
+ * Orchestrates the 24-hour WorkloadForm, inline validation, and `POST /api/estimate`
+ * submission to display:
+ *   1. Recommendation with input-specific reasons (`recommendation`)
+ *   2. 30-day Cost Comparison Table (`costs`)
+ *   3. Recharts Elasticity & SLA Breach Chart (`elasticity`)
  */
 
+import Link from "next/link";
 import { useState } from "react";
 import { WORKLOAD_TEMPLATES } from "@/config/params";
-import { calculateAllModelCosts, type AllModelsCost } from "@/lib/cost";
-import {
-  recommendModels,
-  type RecommendationInput,
-  type RecommendationResult,
+import type { AllModelsCost } from "@/lib/cost";
+import type { ElasticityResult } from "@/lib/elasticity";
+import type {
+  RecommendationInput,
+  RecommendationResult,
 } from "@/lib/recommend";
 import {
   validateWorkloadForm,
@@ -47,14 +48,18 @@ interface AnalysisOutput {
   workload: RecommendationInput;
   recommendation: RecommendationResult;
   costs: AllModelsCost;
+  elasticity: ElasticityResult;
 }
 
 export default function CloudWiseDashboard() {
   const [draft, setDraft] = useState<WorkloadFormDraft>(INITIAL_DRAFT);
   const [errors, setErrors] = useState<WorkloadFormErrors>(EMPTY_ERRORS);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisOutput | null>(null);
 
-  function handleSubmit() {
+  async function handleSubmit() {
+    setApiError(null);
     const validation = validateWorkloadForm(draft);
     setErrors(validation.errors);
 
@@ -62,11 +67,31 @@ export default function CloudWiseDashboard() {
       return;
     }
 
-    const workload = validation.workload;
-    const recommendation = recommendModels(workload);
-    const costs = calculateAllModelCosts(workload);
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/estimate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validation.workload),
+      });
 
-    setAnalysis({ workload, recommendation, costs });
+      const data = await response.json();
+      if (!response.ok) {
+        setApiError(data.error ?? "Estimation failed. Please check your inputs.");
+        return;
+      }
+
+      setAnalysis({
+        workload: validation.workload,
+        recommendation: data.recommendation,
+        costs: data.costs,
+        elasticity: data.elasticity,
+      });
+    } catch {
+      setApiError("Network error while contacting /api/estimate.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -83,14 +108,22 @@ export default function CloudWiseDashboard() {
               On-Premises
             </p>
           </div>
-          <a
-            href="/health"
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
-          >
-            /health
-          </a>
+          <nav className="flex items-center gap-2">
+            <Link
+              href="/how-we-decide"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              How we decide
+            </Link>
+            <a
+              href="/health"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+            >
+              /health
+            </a>
+          </nav>
         </div>
       </header>
 
@@ -99,6 +132,7 @@ export default function CloudWiseDashboard() {
         <WorkloadForm
           draft={draft}
           errors={errors}
+          isSubmitting={isSubmitting}
           onChange={(next) => {
             setDraft(next);
             if (
@@ -113,6 +147,12 @@ export default function CloudWiseDashboard() {
           onSubmit={handleSubmit}
         />
 
+        {apiError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+            {apiError}
+          </div>
+        )}
+
         {analysis ? (
           <div className="space-y-6">
             <RecommendationBanner recommendation={analysis.recommendation} />
@@ -120,6 +160,7 @@ export default function CloudWiseDashboard() {
             <ElasticityChart
               hourlyRps={analysis.workload.hourlyRps}
               defaultTier={analysis.costs.onDemandIaaS.vmSize}
+              initialElasticity={analysis.elasticity}
             />
           </div>
         ) : (
@@ -130,8 +171,12 @@ export default function CloudWiseDashboard() {
               inputs above, then click <strong>Analyze Workload</strong>.
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              CloudWise will display the recommended service &amp; deployment
-              model, 30-day cost comparison, and 24-hour elasticity chart.
+              Submits to{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5">
+                POST /api/estimate
+              </code>{" "}
+              and displays the recommendation, 30-day cost comparison, and
+              24-hour elasticity chart.
             </p>
           </section>
         )}

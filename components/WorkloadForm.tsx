@@ -25,6 +25,7 @@ import type {
 interface WorkloadFormProps {
   draft: WorkloadFormDraft;
   errors: WorkloadFormErrors;
+  isSubmitting?: boolean;
   onChange: (next: WorkloadFormDraft) => void;
   onSubmit: () => void;
 }
@@ -32,6 +33,7 @@ interface WorkloadFormProps {
 export default function WorkloadForm({
   draft,
   errors,
+  isSubmitting = false,
   onChange,
   onSubmit,
 }: WorkloadFormProps) {
@@ -305,9 +307,10 @@ export default function WorkloadForm({
       <div className="flex items-center justify-end">
         <button
           type="submit"
-          className="w-full rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 sm:w-auto"
+          disabled={isSubmitting}
+          className="w-full rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-400 sm:w-auto"
         >
-          Analyze Workload
+          {isSubmitting ? "Estimating..." : "Analyze Workload"}
         </button>
       </div>
     </form>

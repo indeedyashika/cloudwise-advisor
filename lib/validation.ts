@@ -45,6 +45,99 @@ export interface WorkloadValidationResult {
   workload: RecommendationInput | null;
 }
 
+/** Result of validating an incoming JSON payload for `POST /api/estimate`. */
+export interface EstimatePayloadValidationResult {
+  isValid: boolean;
+  error?: string;
+  workload: RecommendationInput | null;
+}
+
+/**
+ * Strict pure validator for `POST /api/estimate` JSON requests.
+ * Rejects non-objects, negative numbers, non-finite values, or `hourlyRps`
+ * arrays whose length is not 24.
+ */
+export function validateWorkloadJson(
+  raw: unknown
+): EstimatePayloadValidationResult {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {
+      isValid: false,
+      error: "Request body must be a JSON object.",
+      workload: null,
+    };
+  }
+
+  const obj = raw as Record<string, unknown>;
+
+  const numericChecks: Array<{ key: string; label: string }> = [
+    { key: "users", label: "users" },
+    { key: "storageGB", label: "storageGB" },
+    { key: "dataOutGB", label: "dataOutGB" },
+  ];
+
+  for (const { key, label } of numericChecks) {
+    const val = obj[key];
+    if (typeof val !== "number" || !Number.isFinite(val)) {
+      return {
+        isValid: false,
+        error: `Field '${label}' must be a finite number.`,
+        workload: null,
+      };
+    }
+    if (val < 0) {
+      return {
+        isValid: false,
+        error: `Field '${label}' cannot be negative.`,
+        workload: null,
+      };
+    }
+  }
+
+  if (!Array.isArray(obj.hourlyRps)) {
+    return {
+      isValid: false,
+      error: `Field 'hourlyRps' must be an array of ${SCALING_PARAMS.hoursPerDay} non-negative numbers.`,
+      workload: null,
+    };
+  }
+
+  if (obj.hourlyRps.length !== SCALING_PARAMS.hoursPerDay) {
+    return {
+      isValid: false,
+      error: `Field 'hourlyRps' must contain exactly ${SCALING_PARAMS.hoursPerDay} values (received ${obj.hourlyRps.length}).`,
+      workload: null,
+    };
+  }
+
+  const hourlyRps: number[] = [];
+  for (let h = 0; h < obj.hourlyRps.length; h++) {
+    const val = obj.hourlyRps[h];
+    if (typeof val !== "number" || !Number.isFinite(val) || val < 0) {
+      return {
+        isValid: false,
+        error: `Field 'hourlyRps[${h}]' must be a non-negative number.`,
+        workload: null,
+      };
+    }
+    hourlyRps.push(val);
+  }
+
+  return {
+    isValid: true,
+    workload: {
+      users: obj.users as number,
+      hourlyRps,
+      storageGB: obj.storageGB as number,
+      dataOutGB: obj.dataOutGB as number,
+      needsOsControl: Boolean(obj.needsOsControl),
+      dataOnCampus: Boolean(obj.dataOnCampus),
+      offTheShelf: Boolean(obj.offTheShelf),
+      sharedByStartups: Boolean(obj.sharedByStartups),
+    },
+  };
+}
+
 function parseNonNegativeNumber(raw: string): number | null {
   const trimmed = raw.trim();
   if (trimmed === "") return null;

@@ -27,7 +27,10 @@ import {
   YAxis,
 } from "recharts";
 import { RATE_CARD, SCALING_PARAMS, type VmSize } from "@/config/params";
-import { simulateElasticity } from "@/lib/elasticity";
+import {
+  simulateElasticity,
+  type ElasticityResult,
+} from "@/lib/elasticity";
 import { formatHour, formatInr } from "@/lib/format";
 
 type ElasticityTierId = VmSize | "paas";
@@ -35,6 +38,8 @@ type ElasticityTierId = VmSize | "paas";
 interface ElasticityChartProps {
   hourlyRps: number[];
   defaultTier: VmSize;
+  /** Elasticity payload returned by `POST /api/estimate` for `defaultTier`. */
+  initialElasticity?: ElasticityResult;
 }
 
 const TIER_OPTIONS: {
@@ -81,6 +86,7 @@ interface ChartDatum {
 export default function ElasticityChart({
   hourlyRps,
   defaultTier,
+  initialElasticity,
 }: ElasticityChartProps) {
   const [selectedTier, setSelectedTier] =
     useState<ElasticityTierId>(defaultTier);
@@ -88,11 +94,19 @@ export default function ElasticityChart({
   const tier =
     TIER_OPTIONS.find((t) => t.id === selectedTier) ?? TIER_OPTIONS[0];
 
-  const sim = useMemo(
-    () =>
-      simulateElasticity(hourlyRps, tier.capacityRps, tier.hourlyPriceInr),
-    [hourlyRps, tier.capacityRps, tier.hourlyPriceInr]
-  );
+  const sim = useMemo(() => {
+    if (initialElasticity && selectedTier === defaultTier) {
+      return initialElasticity;
+    }
+    return simulateElasticity(hourlyRps, tier.capacityRps, tier.hourlyPriceInr);
+  }, [
+    initialElasticity,
+    selectedTier,
+    defaultTier,
+    hourlyRps,
+    tier.capacityRps,
+    tier.hourlyPriceInr,
+  ]);
 
   const breachSet = useMemo(() => new Set(sim.breachHours), [sim.breachHours]);
 

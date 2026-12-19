@@ -119,6 +119,22 @@ export const RECOMMENDATION_PARAMS = {
 } as const;
 
 /**
+ * Core modeling assumptions displayed on `/how-we-decide` and mirrored by `/lib`.
+ * Kept in `/config/params.ts` so every constant and assumption has one source.
+ */
+export const MODEL_ASSUMPTIONS = [
+  "Billing month is fixed at 30 days (720 hours); the 24-hour RPS profile repeats daily.",
+  "Target utilisation is 70% (0.7) with a minimum of 1 running instance at all times.",
+  "On-Demand IaaS evaluates Small, Medium, and Large VMs hourly and automatically selects the cheapest tier.",
+  "Reserved IaaS applies a 40% discount and bills 720 hours/month at peak hourly instance count.",
+  "PaaS scales hourly at ₹6/h (150 rps capacity) and adds storage + outbound transfer.",
+  "SaaS bills ₹150/user/month with storage and outbound transfer bundled (₹0 extra).",
+  "On-Premises mirrors VM Large (400 rps/server), amortizing ₹2,40,000 CapEx over 36 months plus ₹3,000/month OpEx.",
+  "Elastic scaling enforces a 1-hour scale-up delay: when needed[h] > needed[h-1], provisioned[h] stays at needed[h-1] and flags an SLA breach hour.",
+  "All monetary figures are rounded to 2 decimal places (paise) to avoid floating-point drift.",
+] as const;
+
+/**
  * 24-hour workload templates rendered on the home page.
  * Each template supplies exact 24 hourly RPS values (00:00–23:00) plus
  * realistic storage, egress, user count, and policy flags.
