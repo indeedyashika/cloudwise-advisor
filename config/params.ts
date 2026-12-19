@@ -36,8 +36,6 @@ export const SCALING_PARAMS = {
   /** Standard billing month length (30 days × 24 hours = 720 hours). */
   daysPerMonth: 30,
   hoursPerMonth: 720,
-  /** Hour of the day (0-23) when the daily traffic peak window begins. */
-  peakStartHour: 9,
 } as const;
 
 export const RATE_CARD = {
@@ -107,10 +105,8 @@ export const RATE_CARD = {
   },
 } as const;
 
-/** Horizon multipliers used for 1-year, 3-year TCO, and 48-month break-even. */
+/** Horizon used for 48-month break-even analysis. */
 export const TCO_HORIZONS = {
-  oneYearMonths: 12,
-  threeYearMonths: 36,
   breakEvenHorizonMonths: 48,
 } as const;
 
@@ -182,9 +178,6 @@ export const WORKLOAD_TEMPLATES = {
 
 /** Safe validation bounds for user inputs and API requests. */
 export const INPUT_LIMITS = {
-  baseRps: { min: 1, max: 10_000 },
-  peakRps: { min: 1, max: 20_000 },
-  peakHoursPerDay: { min: 0, max: 24 },
   hourlyRps: { min: 0, max: 1_000_000 },
   users: { min: 0, max: 10_000_000 },
   storageGb: { min: 0, max: 10_000_000 },
@@ -192,72 +185,5 @@ export const INPUT_LIMITS = {
   scenarioNameMaxLength: 80,
   maxSavedScenarios: 25,
 } as const;
-
-/** Default workload shown on initial page load. */
-export const DEFAULT_WORKLOAD = {
-  scenarioName: "SaaS Startup API",
-  baseRps: 80,
-  peakRps: 320,
-  peakHoursPerDay: 6,
-  users: 120,
-  storageGb: 250,
-  transferOutGb: 400,
-  vmSize: "medium" as const,
-};
-
-/** One-click demo presets so examiners can test contrasting workloads live. */
-export const WORKLOAD_PRESETS = [
-  {
-    id: "startup-api",
-    label: "Startup API (Spiky)",
-    description: "Low baseline traffic with a 6-hour daytime burst.",
-    workload: DEFAULT_WORKLOAD,
-  },
-  {
-    id: "small-internal-tool",
-    label: "Internal Team App",
-    description: "Small user base (25 users) — typically favors SaaS.",
-    workload: {
-      scenarioName: "Internal Team App",
-      baseRps: 20,
-      peakRps: 60,
-      peakHoursPerDay: 8,
-      users: 25,
-      storageGb: 50,
-      transferOutGb: 80,
-      vmSize: "small" as const,
-    },
-  },
-  {
-    id: "steady-enterprise",
-    label: "Steady Enterprise",
-    description: "Sustained high RPS 24/7 — favors Reserved IaaS or On-Prem.",
-    workload: {
-      scenarioName: "Steady Enterprise",
-      baseRps: 900,
-      peakRps: 1100,
-      peakHoursPerDay: 14,
-      users: 2500,
-      storageGb: 2000,
-      transferOutGb: 1500,
-      vmSize: "large" as const,
-    },
-  },
-  {
-    id: "flash-sale",
-    label: "E-Commerce Flash Sale",
-    description: "Sharp 3-hour spike exposing 1-hour scale-up delay.",
-    workload: {
-      scenarioName: "E-Commerce Flash Sale",
-      baseRps: 100,
-      peakRps: 900,
-      peakHoursPerDay: 3,
-      users: 1500,
-      storageGb: 500,
-      transferOutGb: 1200,
-      vmSize: "medium" as const,
-    },
-  },
-] as const;
 
 export type VmSize = keyof typeof RATE_CARD.vm;
