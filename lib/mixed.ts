@@ -97,7 +97,14 @@ export function calculateOptimalMixedIaaS(
     const peakInstances =
       needed.length > 0 ? Math.max(...needed) : SCALING_PARAMS.minInstances;
 
-    for (let k = 0; k <= peakInstances; k++) {
+    // Because the piecewise-linear cost function C(k) is convex, its global
+    // minimum over k in [0..peakInstances] always occurs at one of the distinct
+    // breakpoints `{0, ...needed}` (at most 25 candidates, O(1) even for huge spikes).
+    const candidateKs = Array.from(new Set([0, ...needed])).sort(
+      (a, b) => a - b
+    );
+
+    for (const k of candidateKs) {
       const reservedCompute = roundInr(
         k *
           vm.hourlyRateInr *

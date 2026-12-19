@@ -16,7 +16,11 @@ import ElasticityChart from "@/components/ElasticityChart";
 import ExportPdfButton from "@/components/ExportPdfButton";
 import RecommendationBanner from "@/components/RecommendationBanner";
 import { calculateBreakEven } from "@/lib/breakeven";
-import { getScenarioById, isDatabaseConfigured } from "@/lib/db";
+import {
+  getScenarioById,
+  isDatabaseConfigured,
+  isValidUuid,
+} from "@/lib/db";
 import { calculateOptimalMixedIaaS } from "@/lib/mixed";
 
 export const dynamic = "force-dynamic";
@@ -26,15 +30,65 @@ export default async function SavedScenarioDetailPage({
 }: {
   params: { id: string };
 }) {
-  if (!isDatabaseConfigured()) {
+  // Invalid UUID always triggers our friendly 404 page.
+  if (!isValidUuid(params.id)) {
     notFound();
+  }
+
+  // Missing DATABASE_URL shows a clear setup message instead of a misleading 404.
+  if (!isDatabaseConfigured()) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-lg font-bold text-amber-900">
+            Database Not Configured
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Set <code className="rounded bg-slate-100 px-1">DATABASE_URL</code>{" "}
+            in your environment to load saved scenarios from Neon Postgres.
+          </p>
+          <Link
+            href="/"
+            className="mt-5 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+          >
+            ← Back to Advisor
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   let scenario = null;
   try {
     scenario = await getScenarioById(params.id);
   } catch {
-    notFound();
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-lg font-bold text-rose-800">
+            Database Temporarily Unavailable
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            CloudWise could not reach Neon Postgres right now. Please try again
+            in a moment or run a new stateless estimate.
+          </p>
+          <div className="mt-5 flex justify-center gap-2">
+            <Link
+              href="/scenarios"
+              className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Saved Scenarios
+            </Link>
+            <Link
+              href="/"
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              Back to Advisor
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!scenario) {

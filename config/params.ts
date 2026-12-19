@@ -182,9 +182,10 @@ export const INPUT_LIMITS = {
   baseRps: { min: 1, max: 10_000 },
   peakRps: { min: 1, max: 20_000 },
   peakHoursPerDay: { min: 0, max: 24 },
-  users: { min: 1, max: 100_000 },
-  storageGb: { min: 0, max: 100_000 },
-  transferOutGb: { min: 0, max: 100_000 },
+  hourlyRps: { min: 0, max: 1_000_000 },
+  users: { min: 0, max: 10_000_000 },
+  storageGb: { min: 0, max: 10_000_000 },
+  transferOutGb: { min: 0, max: 10_000_000 },
   scenarioNameMaxLength: 80,
   maxSavedScenarios: 25,
 } as const;

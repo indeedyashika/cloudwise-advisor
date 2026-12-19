@@ -70,13 +70,17 @@ export function validateWorkloadJson(
 
   const obj = raw as Record<string, unknown>;
 
-  const numericChecks: Array<{ key: string; label: string }> = [
-    { key: "users", label: "users" },
-    { key: "storageGB", label: "storageGB" },
-    { key: "dataOutGB", label: "dataOutGB" },
+  const numericChecks: Array<{ key: string; label: string; max: number }> = [
+    { key: "users", label: "users", max: INPUT_LIMITS.users.max },
+    { key: "storageGB", label: "storageGB", max: INPUT_LIMITS.storageGb.max },
+    {
+      key: "dataOutGB",
+      label: "dataOutGB",
+      max: INPUT_LIMITS.transferOutGb.max,
+    },
   ];
 
-  for (const { key, label } of numericChecks) {
+  for (const { key, label, max } of numericChecks) {
     const val = obj[key];
     if (typeof val !== "number" || !Number.isFinite(val)) {
       return {
@@ -89,6 +93,13 @@ export function validateWorkloadJson(
       return {
         isValid: false,
         error: `Field '${label}' cannot be negative.`,
+        workload: null,
+      };
+    }
+    if (val > max) {
+      return {
+        isValid: false,
+        error: `Field '${label}' cannot exceed ${max.toLocaleString("en-IN")}.`,
         workload: null,
       };
     }
@@ -117,6 +128,15 @@ export function validateWorkloadJson(
       return {
         isValid: false,
         error: `Field 'hourlyRps[${h}]' must be a non-negative number.`,
+        workload: null,
+      };
+    }
+    if (val > INPUT_LIMITS.hourlyRps.max) {
+      return {
+        isValid: false,
+        error: `Field 'hourlyRps[${h}]' cannot exceed ${INPUT_LIMITS.hourlyRps.max.toLocaleString(
+          "en-IN"
+        )} rps.`,
         workload: null,
       };
     }
@@ -161,6 +181,10 @@ export function validateWorkloadForm(
     errors.users = "Enter a valid number of users.";
   } else if (users < 0) {
     errors.users = "Users cannot be negative.";
+  } else if (users > INPUT_LIMITS.users.max) {
+    errors.users = `Users cannot exceed ${INPUT_LIMITS.users.max.toLocaleString(
+      "en-IN"
+    )}.`;
   }
 
   const storageGB = parseNonNegativeNumber(draft.storageGB);
@@ -168,6 +192,10 @@ export function validateWorkloadForm(
     errors.storageGB = "Enter a valid storage value (GB).";
   } else if (storageGB < 0) {
     errors.storageGB = "Storage GB cannot be negative.";
+  } else if (storageGB > INPUT_LIMITS.storageGb.max) {
+    errors.storageGB = `Storage GB cannot exceed ${INPUT_LIMITS.storageGb.max.toLocaleString(
+      "en-IN"
+    )}.`;
   }
 
   const dataOutGB = parseNonNegativeNumber(draft.dataOutGB);
@@ -175,6 +203,10 @@ export function validateWorkloadForm(
     errors.dataOutGB = "Enter a valid data-out value (GB).";
   } else if (dataOutGB < 0) {
     errors.dataOutGB = "Data-out GB cannot be negative.";
+  } else if (dataOutGB > INPUT_LIMITS.transferOutGb.max) {
+    errors.dataOutGB = `Data-out GB cannot exceed ${INPUT_LIMITS.transferOutGb.max.toLocaleString(
+      "en-IN"
+    )}.`;
   }
 
   const parsedHours: number[] = [];
@@ -187,6 +219,10 @@ export function validateWorkloadForm(
         errors.hourlyErrors[h] = "Required";
       } else if (val < 0) {
         errors.hourlyErrors[h] = "Must be ≥ 0";
+      } else if (val > INPUT_LIMITS.hourlyRps.max) {
+        errors.hourlyErrors[h] = `Max ${INPUT_LIMITS.hourlyRps.max.toLocaleString(
+          "en-IN"
+        )}`;
       } else {
         parsedHours.push(val);
       }
@@ -194,7 +230,11 @@ export function validateWorkloadForm(
 
     const badHourCount = Object.keys(errors.hourlyErrors).length;
     if (badHourCount > 0) {
-      errors.hourlyRps = `${badHourCount} of ${SCALING_PARAMS.hoursPerDay} hourly traffic inputs are missing or negative. All 24 values must be ≥ 0.`;
+      errors.hourlyRps = `${badHourCount} of ${
+        SCALING_PARAMS.hoursPerDay
+      } hourly traffic inputs are invalid. All 24 values must be between 0 and ${INPUT_LIMITS.hourlyRps.max.toLocaleString(
+        "en-IN"
+      )}.`;
     }
   }
 
