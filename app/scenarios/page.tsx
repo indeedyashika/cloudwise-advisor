@@ -61,6 +61,12 @@ export default async function ScenariosListPage() {
               ← New Estimate
             </Link>
             <Link
+              href="/compare"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Compare
+            </Link>
+            <Link
               href="/how-we-decide"
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
