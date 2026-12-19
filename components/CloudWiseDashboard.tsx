@@ -167,118 +167,129 @@ export default function CloudWiseDashboard() {
         onSaveClick={handleHeaderSaveClick}
       />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-5 pt-4 sm:px-8">
-        <WorkloadForm
-          draft={draft}
-          errors={errors}
-          isSubmitting={isSubmitting}
-          onChange={(next) => {
-            setDraft(next);
-            if (
-              errors.users ||
-              errors.storageGB ||
-              errors.dataOutGB ||
-              errors.hourlyRps
-            ) {
-              setErrors(EMPTY_ERRORS);
-            }
-          }}
-          onSubmit={handleSubmit}
-        />
-
-        {apiError && (
-          <div className="rounded-card bg-danger-tint px-6 py-4 text-sm font-semibold text-danger">
-            {apiError}
+      <main className="mx-auto max-w-6xl space-y-6 px-5 pt-6 sm:px-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Left Column: Workload Form Card */}
+          <div className="lg:col-span-5">
+            <WorkloadForm
+              draft={draft}
+              errors={errors}
+              isSubmitting={isSubmitting}
+              onChange={(next) => {
+                setDraft(next);
+                if (
+                  errors.users ||
+                  errors.storageGB ||
+                  errors.dataOutGB ||
+                  errors.hourlyRps
+                ) {
+                  setErrors(EMPTY_ERRORS);
+                }
+              }}
+              onSubmit={handleSubmit}
+            />
           </div>
-        )}
 
-        {analysis ? (
-          <div className="space-y-6">
-            {/* Save Scenario Bar (Neon Postgres) */}
-            <Card id="save-scenario" className="p-5 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-1 flex-wrap items-center gap-3">
-                  <label
-                    htmlFor="scenario-name"
-                    className="text-xs font-bold uppercase tracking-wider text-muted"
-                  >
-                    Scenario Name
-                  </label>
-                  <input
-                    id="scenario-name"
-                    type="text"
-                    maxLength={INPUT_LIMITS.scenarioNameMaxLength}
-                    value={scenarioName}
-                    onChange={(e) => setScenarioName(e.target.value)}
-                    placeholder="e.g. College ERP Peak Semester"
-                    className="min-w-[220px] flex-1 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-medium text-ink focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-peach"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleSaveScenario}
-                  disabled={isSaving}
-                  className="rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-surface transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isSaving ? "Saving..." : "Save Scenario"}
-                </button>
+          {/* Right Column: Results, Save Bar & Charts */}
+          <div className="space-y-6 lg:col-span-7">
+            {apiError && (
+              <div className="rounded-card bg-danger-tint px-6 py-4 text-sm font-semibold text-danger">
+                {apiError}
               </div>
+            )}
 
-              {saveError && (
-                <p className="mt-2.5 text-xs font-semibold text-danger">
-                  {saveError}
-                </p>
-              )}
-
-              {savedId && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-inner bg-peach px-4 py-2.5 text-xs font-medium text-ink">
-                  <span>
-                    Saved to Neon Postgres! Shareable link:{" "}
-                    <Link
-                      href={`/scenario/${savedId}`}
-                      className="font-bold text-accent underline"
+            {analysis ? (
+              <div className="space-y-6">
+                {/* Save Scenario Bar (Neon Postgres) */}
+                <Card id="save-scenario" className="p-5 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-1 flex-wrap items-center gap-3">
+                      <label
+                        htmlFor="scenario-name"
+                        className="text-xs font-bold uppercase tracking-wider text-muted"
+                      >
+                        Scenario
+                      </label>
+                      <input
+                        id="scenario-name"
+                        type="text"
+                        maxLength={INPUT_LIMITS.scenarioNameMaxLength}
+                        value={scenarioName}
+                        onChange={(e) => setScenarioName(e.target.value)}
+                        placeholder="e.g. College ERP Peak Semester"
+                        className="min-w-[180px] flex-1 rounded-full border border-line bg-canvas px-4 py-2 text-sm font-medium text-ink focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-peach"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveScenario}
+                      disabled={isSaving}
+                      className="rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-surface transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      /scenario/{savedId}
-                    </Link>
-                  </span>
-                  <Link
-                    href="/scenarios"
-                    className="font-bold text-accent hover:underline"
-                  >
-                    View all saved →
-                  </Link>
-                </div>
-              )}
-            </Card>
+                      {isSaving ? "Saving..." : "Save Scenario"}
+                    </button>
+                  </div>
 
-            <RecommendationBanner recommendation={analysis.recommendation} />
-            <CostComparisonTable
-              costs={analysis.costs}
-              mixedIaaS={analysis.mixedIaaS}
-            />
-            <ElasticityChart
-              hourlyRps={analysis.workload.hourlyRps}
-              defaultTier={analysis.costs.onDemandIaaS.vmSize}
-              initialElasticity={analysis.elasticity}
-            />
-            <BreakEvenChart breakEven={analysis.breakEven} />
+                  {saveError && (
+                    <p className="mt-2.5 inline-block rounded-full bg-danger-tint px-3 py-0.5 text-xs font-bold text-danger">
+                      {saveError}
+                    </p>
+                  )}
+
+                  {savedId && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-inner bg-peach px-4 py-2.5 text-xs font-medium text-ink">
+                      <span>
+                        Saved! Link:{" "}
+                        <Link
+                          href={`/scenario/${savedId}`}
+                          className="font-bold text-accent underline"
+                        >
+                          /scenario/{savedId}
+                        </Link>
+                      </span>
+                      <Link
+                        href="/scenarios"
+                        className="font-bold text-accent hover:underline"
+                      >
+                        View all →
+                      </Link>
+                    </div>
+                  )}
+                </Card>
+
+                <RecommendationBanner recommendation={analysis.recommendation} />
+                <CostComparisonTable
+                  costs={analysis.costs}
+                  mixedIaaS={analysis.mixedIaaS}
+                />
+                <ElasticityChart
+                  hourlyRps={analysis.workload.hourlyRps}
+                  defaultTier={analysis.costs.onDemandIaaS.vmSize}
+                  initialElasticity={analysis.elasticity}
+                />
+                <BreakEvenChart breakEven={analysis.breakEven} />
+              </div>
+            ) : (
+              <section className="rounded-card border border-dashed border-line bg-surface/80 p-10 text-center">
+                <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
+                  Ready to Analyze
+                </span>
+                <p className="mt-3 text-sm font-bold text-ink">
+                  Pick a template (College ERP or Food delivery) or drag the
+                  24-hour bars on the left, then click Analyze Workload.
+                </p>
+                <p className="mt-1.5 text-xs text-muted">
+                  Submits to{" "}
+                  <code className="rounded-md bg-canvas px-1.5 py-0.5 text-ink-soft">
+                    POST /api/estimate
+                  </code>{" "}
+                  to show service-model recommendation, 6-plan cost table,
+                  elasticity, and 48-month break-even.
+                </p>
+              </section>
+            )}
           </div>
-        ) : (
-          <section className="rounded-card border border-dashed border-line bg-surface/80 p-10 text-center">
-            <p className="text-sm font-semibold text-ink">
-              Choose a template (<strong>College ERP</strong> or{" "}
-              <strong>Food delivery</strong>) or customize the 24 hourly RPS
-              inputs above, then click <strong>Analyze Workload</strong>.
-            </p>
-            <p className="mt-1.5 text-xs text-muted">
-              Submits to{" "}
-              <code className="rounded-md bg-canvas px-1.5 py-0.5 text-ink-soft">
-                POST /api/estimate
-              </code>{" "}
-              and lets you save scenarios to Neon Postgres.
-            </p>
-          </section>
-        )}
+        </div>
 
         <RateCardReference />
       </main>
