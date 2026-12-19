@@ -134,7 +134,7 @@ export const MODEL_ASSUMPTIONS = [
   "PaaS scales hourly at ₹6/h (150 rps capacity) and adds storage + outbound transfer.",
   "SaaS bills ₹150/user/month with storage and outbound transfer bundled (₹0 extra).",
   "On-Premises mirrors VM Large (400 rps/server), amortizing ₹2,40,000 CapEx over 36 months plus ₹3,000/month OpEx.",
-  "Elastic scaling enforces a 1-hour scale-up delay: when needed[h] > needed[h-1], provisioned[h] stays at needed[h-1] and flags an SLA breach hour.",
+  "Elastic scaling enforces a 1-hour scale-up delay (when needed[h] > needed[h-1], provisioned[h] stays at needed[h-1]); waste and savings are measured against needed instance-hours, and breach hours are reported separately.",
   "All monetary figures are rounded to 2 decimal places (paise) to avoid floating-point drift.",
 ] as const;
 

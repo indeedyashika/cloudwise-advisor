@@ -24,12 +24,13 @@ describe("simulateElasticity", () => {
      * - Hours 10..11: needed[10]=4 <= needed[9]=4 -> provisioned = 4
      * - Hours 12..23: needed drops to 1 -> provisioned = 1
      *
-     * Totals:
+     * Totals (waste & savings measured against neededInstanceHours):
      * - fixed = 4 -> fixedInstanceHours = 4 * 24 = 96
-     * - elasticInstanceHours = 9*1 + 1 + 2*4 + 12*1 = 30
-     * - savedInstanceHours = 96 - 30 = 66
-     * - overProvisioningWastePct = (66 / 96) * 100 = 68.75%
-     * - moneySaved = 66 * ₹4 = ₹264
+     * - neededInstanceHours = 9*1 + 3*4 + 12*1 = 33
+     * - elasticInstanceHours (provisioned) = 9*1 + 1 + 2*4 + 12*1 = 30
+     * - savedInstanceHours = 96 - 33 = 63
+     * - overProvisioningWastePct = (63 / 96) * 100 = 65.625% -> 65.63%
+     * - moneySaved = 63 * ₹4 = ₹252
      */
     const hourlyRps = [
       ...Array(9).fill(50),
@@ -51,9 +52,10 @@ describe("simulateElasticity", () => {
     expect(result.provisioned[12]).toBe(1); // scaled down after spike
     expect(result.breachHours).toEqual([9]);
     expect(result.fixedInstanceHours).toBe(96);
+    expect(result.neededInstanceHours).toBe(33);
     expect(result.elasticInstanceHours).toBe(30);
-    expect(result.overProvisioningWastePct).toBe(68.75);
-    expect(result.moneySaved).toBe(264);
+    expect(result.overProvisioningWastePct).toBe(65.63);
+    expect(result.moneySaved).toBe(252);
   });
 
   it("reports zero breaches and zero waste on a flat 24-hour workload", () => {

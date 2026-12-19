@@ -16,9 +16,13 @@
  *     SLA breach hour (`breachHours`).
  *
  * FIXED VS. ELASTIC COMPARISON (over the 24-hour window):
- *   - `fixed` = `max(needed)` held constant across all 24 hours.
- *   - `overProvisioningWastePct` = `(fixedInstanceHours - elasticInstanceHours) / fixedInstanceHours * 100`.
- *   - `moneySaved` = `(fixedInstanceHours - elasticInstanceHours) * hourlyPriceInr`.
+ *   - `fixed` = `max(needed)` held constant across all 24 hours (`fixedInstanceHours = fixed * 24`).
+ *   - `neededInstanceHours` = `sum(needed)`.
+ *   - `overProvisioningWastePct` and `moneySaved` are measured against `neededInstanceHours`
+ *     (not `provisioned`), so scale-up delay does not artificially inflate savings;
+ *     `provisioned[]`, `elasticInstanceHours`, and `breachHours[]` report delay impact separately:
+ *       * `overProvisioningWastePct` = `(fixedInstanceHours - neededInstanceHours) / fixedInstanceHours * 100`
+ *       * `moneySaved` = `(fixedInstanceHours - neededInstanceHours) * hourlyPriceInr`
  */
 
 import { SCALING_PARAMS } from "@/config/params";
@@ -35,11 +39,13 @@ export interface ElasticityResult {
   breachHours: number[];
   /** Total instance-hours billed under fixed provisioning (fixed * 24). */
   fixedInstanceHours: number;
+  /** Total instance-hours required across the 24-hour window (sum of needed). */
+  neededInstanceHours: number;
   /** Total instance-hours billed under elastic provisioning (sum of provisioned). */
   elasticInstanceHours: number;
-  /** Percentage of fixed instance-hours wasted vs. elastic provisioning. */
+  /** Percentage of fixed instance-hours wasted vs. needed instance-hours. */
   overProvisioningWastePct: number;
-  /** INR saved over the 24-hour window: (fixedInstanceHours - elasticInstanceHours) * price/h. */
+  /** INR saved over the 24-hour window: (fixedInstanceHours - neededInstanceHours) * price/h. */
   moneySaved: number;
 }
 
@@ -81,8 +87,9 @@ export function simulateElasticity(
   const fixed =
     needed.length > 0 ? Math.max(...needed) : SCALING_PARAMS.minInstances;
   const fixedInstanceHours = fixed * needed.length;
+  const neededInstanceHours = needed.reduce((sum, n) => sum + n, 0);
   const elasticInstanceHours = provisioned.reduce((sum, n) => sum + n, 0);
-  const savedInstanceHours = fixedInstanceHours - elasticInstanceHours;
+  const savedInstanceHours = fixedInstanceHours - neededInstanceHours;
 
   const overProvisioningWastePct =
     fixedInstanceHours > 0
@@ -96,6 +103,7 @@ export function simulateElasticity(
     fixed,
     breachHours,
     fixedInstanceHours,
+    neededInstanceHours,
     elasticInstanceHours,
     overProvisioningWastePct,
     moneySaved,
