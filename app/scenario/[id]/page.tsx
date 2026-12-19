@@ -1,0 +1,134 @@
+/**
+ * ============================================================================
+ * CloudWise — Saved Scenario Detail Page (/app/scenario/[id]/page.tsx)
+ * ============================================================================
+ * Fetches a saved scenario by UUID from Neon Postgres and renders the full
+ * saved recommendation, 30-day cost table, and 24-hour elasticity chart.
+ * Triggers Next.js `notFound()` (rendering `./not-found.tsx`) on missing or
+ * invalid UUIDs.
+ */
+
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import CostComparisonTable from "@/components/CostComparisonTable";
+import ElasticityChart from "@/components/ElasticityChart";
+import RecommendationBanner from "@/components/RecommendationBanner";
+import { getScenarioById, isDatabaseConfigured } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+export default async function SavedScenarioDetailPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  if (!isDatabaseConfigured()) {
+    notFound();
+  }
+
+  let scenario = null;
+  try {
+    scenario = await getScenarioById(params.id);
+  } catch {
+    notFound();
+  }
+
+  if (!scenario) {
+    notFound();
+  }
+
+  const { workload, result } = scenario;
+  const peakRps = Math.max(...workload.hourlyRps, 0);
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              {scenario.name}
+            </h1>
+            <p className="text-xs text-slate-500">
+              Saved on {new Date(scenario.createdAt).toLocaleString("en-IN")} ·
+              ID:{" "}
+              <code className="font-mono text-[11px] text-slate-600">
+                {scenario.id}
+              </code>
+            </p>
+          </div>
+          <nav className="flex items-center gap-2">
+            <Link
+              href="/scenarios"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              ← All Scenarios
+            </Link>
+            <Link
+              href="/"
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              New Estimate
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        {/* Workload Inputs Summary */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Saved Workload Parameters
+          </h2>
+          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="text-slate-500">Users</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900">
+                {workload.users.toLocaleString("en-IN")}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="text-slate-500">Peak RPS</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900">
+                {peakRps} rps
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="text-slate-500">Storage</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900">
+                {workload.storageGB} GB
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="text-slate-500">Data-Out</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900">
+                {workload.dataOutGB} GB
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="text-slate-500">OS Control</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900">
+                {workload.needsOsControl ? "Yes" : "No"}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="text-slate-500">Data On Campus</div>
+              <div className="mt-0.5 text-sm font-bold text-slate-900">
+                {workload.dataOnCampus ? "Yes" : "No"}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Full Saved Analysis */}
+        <RecommendationBanner recommendation={result.recommendation} />
+        <CostComparisonTable costs={result.costs} />
+        <ElasticityChart
+          hourlyRps={workload.hourlyRps}
+          defaultTier={result.costs.onDemandIaaS.vmSize}
+          initialElasticity={result.elasticity}
+        />
+      </main>
+    </div>
+  );
+}

@@ -1,35 +1,44 @@
 /**
  * ============================================================================
- * GET & POST /api/scenarios — Saved Scenarios Endpoint (Neon Postgres)
+ * GET & POST /api/scenarios — Saved Scenarios API (Neon Postgres)
  * ============================================================================
- * Stateless App Router handler that lists or persists workload scenarios in
- * Neon Postgres. Gracefully reports `configured: false` if DATABASE_URL is
- * not set yet.
+ * - GET:  Lists saved scenarios ordered newest first.
+ * - POST: Validates `{ name, workload }`, computes `{ recommendation, costs,
+ *         elasticity }` via pure `/lib` functions, and persists to Neon Postgres.
+ *
+ * Stateless — nothing is written to disk.
  */
 
 import { NextResponse } from "next/server";
-import { evaluateWorkload } from "@/lib/advisor";
+import { RATE_CARD } from "@/config/params";
+import { calculateAllModelCosts } from "@/lib/cost";
 import {
-  insertSavedScenario,
   isDatabaseConfigured,
-  listSavedScenarios,
+  listScenarios,
+  saveScenario,
+  type EstimateResult,
 } from "@/lib/db";
-import { sanitizeWorkloadInput } from "@/lib/validation";
+import { simulateElasticity } from "@/lib/elasticity";
+import { recommendModels } from "@/lib/recommend";
+import { validateWorkloadJson } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ configured: false, scenarios: [] });
+    return NextResponse.json(
+      { configured: false, scenarios: [] },
+      { status: 200 }
+    );
   }
 
   try {
-    const scenarios = await listSavedScenarios();
-    return NextResponse.json({ configured: true, scenarios });
+    const scenarios = await listScenarios();
+    return NextResponse.json({ configured: true, scenarios }, { status: 200 });
   } catch (error) {
-    console.error("Failed to list scenarios:", error);
+    console.error("GET /api/scenarios failed:", error);
     return NextResponse.json(
-      { configured: true, error: "Could not read scenarios from Neon Postgres." },
+      { error: "Could not load scenarios from Neon Postgres." },
       { status: 500 }
     );
   }
@@ -39,27 +48,68 @@ export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
-        configured: false,
         error:
-          "DATABASE_URL is not set. Add your free Neon Postgres URL to .env.local or Vercel Env Vars to save scenarios.",
+          "DATABASE_URL is not configured. Add your free Neon Postgres connection string to .env.local or Vercel Environment Variables.",
       },
       { status: 503 }
     );
   }
 
+  let body: unknown;
   try {
-    const body = await request.json();
-    const input = sanitizeWorkloadInput(body);
-    // Re-evaluate server-side so stored recommendations always match the rate card.
-    const report = evaluateWorkload(input);
-    const saved = await insertSavedScenario(
-      input,
-      report.recommended.id,
-      report.recommended.costs.monthlyTotalInr
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON body." },
+      { status: 400 }
     );
-    return NextResponse.json({ configured: true, scenario: saved }, { status: 201 });
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json(
+      { error: "Request body must be a JSON object with 'name' and 'workload'." },
+      { status: 400 }
+    );
+  }
+
+  const obj = body as Record<string, unknown>;
+  const name =
+    typeof obj.name === "string" && obj.name.trim().length > 0
+      ? obj.name.trim()
+      : "";
+
+  if (!name) {
+    return NextResponse.json(
+      { error: "Field 'name' is required." },
+      { status: 400 }
+    );
+  }
+
+  const validation = validateWorkloadJson(obj.workload);
+  if (!validation.isValid || !validation.workload) {
+    return NextResponse.json(
+      { error: validation.error ?? "Invalid workload payload." },
+      { status: 400 }
+    );
+  }
+
+  const workload = validation.workload;
+  const recommendation = recommendModels(workload);
+  const costs = calculateAllModelCosts(workload);
+  const cheapestVm = RATE_CARD.vm[costs.onDemandIaaS.vmSize];
+  const elasticity = simulateElasticity(
+    workload.hourlyRps,
+    cheapestVm.capacityRps,
+    cheapestVm.hourlyRateInr
+  );
+
+  const result: EstimateResult = { recommendation, costs, elasticity };
+
+  try {
+    const scenario = await saveScenario(name, workload, result);
+    return NextResponse.json({ scenario }, { status: 201 });
   } catch (error) {
-    console.error("Failed to save scenario:", error);
+    console.error("POST /api/scenarios failed:", error);
     return NextResponse.json(
       { error: "Could not save scenario to Neon Postgres." },
       { status: 500 }
