@@ -376,6 +376,7 @@ export default function CloudWiseDashboard() {
             <CostComparisonTable
               costs={analysis.costs}
               mixedIaaS={analysis.mixedIaaS}
+              dataOnCampus={analysis.workload.dataOnCampus}
             />
 
             {/* Row 3: Elasticity Step Chart (8 cols) + Waste Donut Gauge (4 cols) */}

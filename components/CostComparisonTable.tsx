@@ -30,6 +30,7 @@ import type { MixedIaaSResult } from "@/lib/mixed";
 interface CostComparisonTableProps {
   costs: AllModelsCost;
   mixedIaaS?: MixedIaaSResult;
+  dataOnCampus?: boolean;
 }
 
 interface CostRow {
@@ -81,6 +82,7 @@ function DarkCostTooltip({ active, payload }: CustomBarTooltipProps) {
 export default function CostComparisonTable({
   costs,
   mixedIaaS,
+  dataOnCampus = false,
 }: CostComparisonTableProps) {
   const odVmLabel = RATE_CARD.vm[costs.onDemandIaaS.vmSize].label;
   const resVmLabel = RATE_CARD.vm[costs.reservedIaaS.vmSize].label;
@@ -317,6 +319,16 @@ export default function CostComparisonTable({
           </tbody>
         </table>
       </div>
+
+      {dataOnCampus && (
+        <p className="mt-4 rounded-inner bg-peach/70 px-4 py-2.5 text-xs font-semibold text-ink-soft">
+          <span className="mr-2 inline-block rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-surface">
+            Residency
+          </span>
+          Data must stay on campus: public-cloud options need a private or
+          hybrid deployment. On-Premises is the only fully compliant option.
+        </p>
+      )}
     </Card>
   );
 }

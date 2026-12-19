@@ -34,6 +34,7 @@ interface ResultsGridProps {
   elasticity: ElasticityResult;
   breakEven: BreakEvenResult;
   mixedIaaS: MixedIaaSResult;
+  dataOnCampus?: boolean;
 }
 
 function findCheapestOption(costs: AllModelsCost, mixedIaaS: MixedIaaSResult) {
@@ -67,6 +68,7 @@ export default function ResultsGrid({
   elasticity,
   breakEven,
   mixedIaaS,
+  dataOnCampus = false,
 }: ResultsGridProps) {
   // Keeps Row 1 KPI pills & WasteGaugeCard synced if the user switches capacity tier.
   const [activeElasticity, setActiveElasticity] =
@@ -112,7 +114,11 @@ export default function ResultsGrid({
       </div>
 
       {/* Row 2: Cost Comparison Card (Recharts Bar Chart + Progress-Bar Table) */}
-      <CostComparisonTable costs={costs} mixedIaaS={mixedIaaS} />
+      <CostComparisonTable
+        costs={costs}
+        mixedIaaS={mixedIaaS}
+        dataOnCampus={dataOnCampus}
+      />
 
       {/* Row 3: Elasticity Card + Circular Waste Gauge Card */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">

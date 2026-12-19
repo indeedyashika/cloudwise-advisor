@@ -192,6 +192,7 @@ export default async function SavedScenarioDetailPage({
           elasticity={result.elasticity}
           breakEven={breakEven}
           mixedIaaS={mixedIaaS}
+          dataOnCampus={workload.dataOnCampus}
         />
       </main>
     </div>
