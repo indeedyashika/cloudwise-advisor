@@ -4,8 +4,6 @@
  * ============================================================================
  * CloudWise — Scenario Comparison Selector (/components/CompareSelector.tsx)
  * ============================================================================
- * Two dropdowns populated from saved Neon Postgres scenarios that navigate
- * to `/compare?a=<idA>&b=<idB>` so comparisons are shareable via URL.
  */
 
 import { useRouter } from "next/navigation";
@@ -44,13 +42,13 @@ export default function CompareSelector({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-card bg-surface p-6 shadow-card"
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
         <div className="md:col-span-5">
           <label
             htmlFor="compare-a"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600"
+            className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted"
           >
             Scenario A
           </label>
@@ -58,7 +56,7 @@ export default function CompareSelector({
             id="compare-a"
             value={selectedA}
             onChange={(e) => setSelectedA(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-full border border-line bg-canvas px-4 py-2.5 text-sm font-medium text-ink focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-peach"
           >
             <option value="">-- Select Scenario A --</option>
             {options.map((opt) => (
@@ -72,7 +70,7 @@ export default function CompareSelector({
         <div className="md:col-span-5">
           <label
             htmlFor="compare-b"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600"
+            className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-muted"
           >
             Scenario B
           </label>
@@ -80,7 +78,7 @@ export default function CompareSelector({
             id="compare-b"
             value={selectedB}
             onChange={(e) => setSelectedB(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-full border border-line bg-canvas px-4 py-2.5 text-sm font-medium text-ink focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-peach"
           >
             <option value="">-- Select Scenario B --</option>
             {options.map((opt) => (
@@ -94,7 +92,7 @@ export default function CompareSelector({
         <div className="md:col-span-2">
           <button
             type="submit"
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            className="w-full rounded-full bg-gradient-to-r from-accent to-accent-light px-5 py-2.5 text-sm font-bold text-surface shadow-accent transition hover:opacity-95"
           >
             Compare
           </button>

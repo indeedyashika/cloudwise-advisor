@@ -4,10 +4,11 @@
  * ============================================================================
  * CloudWise — 30-Day Cost Comparison Table (/components/CostComparisonTable.tsx)
  * ============================================================================
- * Renders compute, storage, transfer, and total monthly cost (INR) for all 5
- * options returned by `/lib/cost.ts`, highlighting the cheapest option.
+ * White 28px-radius card displaying all 6 options (including Mixed IaaS) with
+ * peach highlight + orange badge on the cheapest row and tabular bold totals.
  */
 
+import { Card } from "@/components/ui";
 import { RATE_CARD } from "@/config/params";
 import type { AllModelsCost, OptionCost } from "@/lib/cost";
 import { formatInr } from "@/lib/format";
@@ -36,7 +37,7 @@ export default function CostComparisonTable({
     {
       id: "onDemandIaaS",
       label: `On-Demand IaaS (${odVmLabel})`,
-      detail: `Cheapest VM tier picked automatically`,
+      detail: "Cheapest VM tier picked automatically",
       cost: costs.onDemandIaaS,
     },
     {
@@ -76,31 +77,47 @@ export default function CostComparisonTable({
   }
 
   const minTotal = Math.min(...rows.map((r) => r.cost.total));
+  const cheapestRow = rows.find((r) => r.cost.total === minTotal) ?? rows[0];
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold text-slate-900">
-          30-Day Monthly Cost Comparison
-        </h2>
-        <p className="text-xs text-slate-500">
-          Itemized compute, storage (₹{RATE_CARD.storage.ratePerGbMonthInr}/GB),
-          and outbound transfer (₹{RATE_CARD.transferOut.ratePerGbInr}/GB) in INR.
-        </p>
+    <Card>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+            30-Day Billing
+          </span>
+          <h2 className="mt-2 text-xl font-bold tracking-tight text-ink">
+            Monthly Cost Comparison
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">
+            Compute + storage (₹{RATE_CARD.storage.ratePerGbMonthInr}/GB) +
+            outbound transfer (₹{RATE_CARD.transferOut.ratePerGbInr}/GB).
+          </p>
+        </div>
+
+        {/* Big Bold Lowest Cost Callout */}
+        <div className="rounded-inner bg-canvas px-4 py-2.5 text-right">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Lowest Monthly Total
+          </div>
+          <div className="text-2xl font-extrabold tabular-nums text-accent">
+            {formatInr(cheapestRow.cost.total)}
+          </div>
+        </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-              <th className="py-2.5 pr-4 font-semibold">Option</th>
-              <th className="px-3 py-2.5 text-right font-semibold">Compute</th>
-              <th className="px-3 py-2.5 text-right font-semibold">Storage</th>
-              <th className="px-3 py-2.5 text-right font-semibold">Transfer</th>
-              <th className="pl-3 py-2.5 text-right font-semibold">Total</th>
+            <tr className="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
+              <th className="py-3 pr-4 font-semibold">Option</th>
+              <th className="px-3 py-3 text-right font-semibold">Compute</th>
+              <th className="px-3 py-3 text-right font-semibold">Storage</th>
+              <th className="px-3 py-3 text-right font-semibold">Transfer</th>
+              <th className="pl-3 py-3 text-right font-semibold">Total</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {rows.map((row) => {
               const isCheapest = row.cost.total === minTotal;
               return (
@@ -108,35 +125,35 @@ export default function CostComparisonTable({
                   key={row.id}
                   className={
                     isCheapest
-                      ? "bg-emerald-50/70 font-medium"
-                      : "hover:bg-slate-50/60"
+                      ? "bg-peach/55"
+                      : "transition hover:bg-surface-alt"
                   }
                 >
-                  <td className="py-3 pr-4">
+                  <td className="py-3.5 pr-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-900">
-                        {row.label}
-                      </span>
+                      <span className="font-bold text-ink">{row.label}</span>
                       {isCheapest && (
-                        <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                        <span className="rounded-full bg-accent px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-surface">
                           Cheapest
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-500">{row.detail}</div>
+                    <div className="mt-0.5 text-xs text-muted">
+                      {row.detail}
+                    </div>
                   </td>
-                  <td className="px-3 py-3 text-right text-slate-700">
+                  <td className="px-3 py-3.5 text-right tabular-nums text-ink-soft">
                     {formatInr(row.cost.compute)}
                   </td>
-                  <td className="px-3 py-3 text-right text-slate-700">
+                  <td className="px-3 py-3.5 text-right tabular-nums text-muted">
                     {formatInr(row.cost.storage)}
                   </td>
-                  <td className="px-3 py-3 text-right text-slate-700">
+                  <td className="px-3 py-3.5 text-right tabular-nums text-muted">
                     {formatInr(row.cost.transfer)}
                   </td>
                   <td
-                    className={`pl-3 py-3 text-right font-bold ${
-                      isCheapest ? "text-emerald-700" : "text-slate-900"
+                    className={`pl-3 py-3.5 text-right text-base font-extrabold tabular-nums ${
+                      isCheapest ? "text-accent" : "text-ink"
                     }`}
                   >
                     {formatInr(row.cost.total)}
@@ -147,6 +164,6 @@ export default function CostComparisonTable({
           </tbody>
         </table>
       </div>
-    </section>
+    </Card>
   );
 }

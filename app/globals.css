@@ -2,7 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================================
+ * CloudWise — Theme Custom Properties (app/globals.css)
+ * ============================================================================
+ * Mirrors the design tokens referenced in `tailwind.config.ts`:
+ *   - Light grey page (#F7F7F7) inside a soft rounded shell
+ *   - White 28px-radius cards with faint shadow
+ *   - Orange accent (#E8622A -> #F28B5B) and peach tints (#FDEBE2)
+ *   - Black & grey secondary hierarchy
+ */
+:root {
+  --cw-canvas: #f7f7f7;
+  --cw-shell: #efefef;
+  --cw-surface: #ffffff;
+  --cw-surface-alt: #f9f9f9;
+  --cw-accent: #e8622a;
+  --cw-accent-light: #f28b5b;
+  --cw-peach: #fdebe2;
+  --cw-ink: #111111;
+  --cw-ink-soft: #2b2b2b;
+  --cw-muted: #6e6e73;
+  --cw-subtle: #9e9ea4;
+  --cw-line: #e8e8ec;
+  --cw-danger: #dc2626;
+  --cw-danger-tint: #fee2e2;
+  --cw-success: #15803d;
+  --cw-success-tint: #dcfce7;
+
+  --cw-radius-shell: 36px;
+  --cw-radius-card: 28px;
+  --cw-radius-inner: 20px;
+
+  --cw-shadow-card: 0 4px 24px -4px rgba(17, 17, 17, 0.05),
+    0 1px 3px rgba(17, 17, 17, 0.03);
+  --cw-shadow-shell: 0 20px 60px -20px rgba(17, 17, 17, 0.08);
+  --cw-shadow-accent: 0 12px 28px -8px rgba(232, 98, 42, 0.35);
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--cw-shell);
+  color: var(--cw-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Utility for sleek horizontally scrollable pill nav on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

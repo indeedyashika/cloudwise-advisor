@@ -2,15 +2,10 @@
  * ============================================================================
  * CloudWise — Side-by-Side Scenario Comparison (/app/compare/page.tsx)
  * ============================================================================
- * Reads `/compare?a=<id>&b=<id>` from query parameters, populates two scenario
- * dropdowns from Neon Postgres, validates missing/duplicate IDs, and renders:
- *   1. Workload inputs side by side
- *   2. Recommendations & reasons side by side
- *   3. 30-day cost table with per-row difference (₹ and %)
- *   4. Both 24-hour elasticity summaries side by side
  */
 
 import Link from "next/link";
+import AppHeader from "@/components/AppHeader";
 import CompareSelector from "@/components/CompareSelector";
 import { SCALING_PARAMS } from "@/config/params";
 import {
@@ -99,51 +94,21 @@ export default async function ComparePage({
       : [];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              Compare Scenarios
-            </h1>
-            <p className="text-xs text-slate-500">
-              Side-by-side inputs, recommendations, cost deltas (₹ &amp; %), and
-              elasticity metrics.
-            </p>
-          </div>
-          <nav className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              ← Advisor
-            </Link>
-            <Link
-              href="/scenarios"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Saved Scenarios
-            </Link>
-            <Link
-              href="/how-we-decide"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              How we decide
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="pb-10">
+      <AppHeader
+        title="CloudWise"
+        subtitle="Side-by-side scenario cost, recommendation & elasticity diff"
+      />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-5 pt-4 sm:px-8">
         {!dbConfigured ? (
-          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-            <h2 className="text-base font-semibold text-amber-900">
+          <section className="rounded-card bg-peach p-7 shadow-card">
+            <h1 className="text-lg font-bold text-ink">
               Neon Postgres Not Configured
-            </h2>
-            <p className="mt-1 text-sm text-amber-800">
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-soft">
               Configure{" "}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">
+              <code className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-xs text-accent">
                 DATABASE_URL
               </code>{" "}
               to save and compare scenarios.
@@ -158,19 +123,19 @@ export default async function ComparePage({
             />
 
             {dbError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+              <div className="rounded-card bg-danger-tint px-6 py-4 text-sm font-semibold text-danger">
                 {dbError}
               </div>
             )}
 
             {!dbError && !paramCheck.isValid && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+              <div className="rounded-card bg-peach px-6 py-4 text-sm font-semibold text-accent">
                 {paramCheck.error}
               </div>
             )}
 
             {!dbError && paramCheck.isValid && lookupError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+              <div className="rounded-card bg-danger-tint px-6 py-4 text-sm font-semibold text-danger">
                 {lookupError}
               </div>
             )}
@@ -178,70 +143,75 @@ export default async function ComparePage({
             {scenarioA && scenarioB && statsA && statsB && (
               <div className="space-y-6">
                 {/* 1. Inputs Side by Side */}
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h2 className="mb-4 text-lg font-semibold text-slate-900">
+                <section className="rounded-card bg-surface p-6 shadow-card sm:p-7">
+                  <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+                    Inputs
+                  </span>
+                  <h2 className="mt-2 mb-4 text-xl font-bold tracking-tight text-ink">
                     1. Workload Inputs
                   </h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                          <th className="py-2 pr-4 font-semibold">Parameter</th>
-                          <th className="px-4 py-2 font-semibold text-indigo-700">
+                        <tr className="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
+                          <th className="py-2.5 pr-4 font-semibold">
+                            Parameter
+                          </th>
+                          <th className="px-4 py-2.5 font-semibold text-ink">
                             A: {scenarioA.name}
                           </th>
-                          <th className="pl-4 py-2 font-semibold text-emerald-700">
+                          <th className="pl-4 py-2.5 font-semibold text-accent">
                             B: {scenarioB.name}
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+                      <tbody className="divide-y divide-line text-xs sm:text-sm">
                         <tr>
-                          <td className="py-2.5 pr-4 font-medium text-slate-600">
+                          <td className="py-3 pr-4 font-medium text-muted">
                             Users
                           </td>
-                          <td className="px-4 py-2.5 font-semibold text-slate-900">
+                          <td className="px-4 py-3 font-bold tabular-nums text-ink">
                             {scenarioA.workload.users.toLocaleString("en-IN")}
                           </td>
-                          <td className="pl-4 py-2.5 font-semibold text-slate-900">
+                          <td className="pl-4 py-3 font-bold tabular-nums text-ink">
                             {scenarioB.workload.users.toLocaleString("en-IN")}
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-2.5 pr-4 font-medium text-slate-600">
+                          <td className="py-3 pr-4 font-medium text-muted">
                             Peak / Avg RPS (Burst Ratio)
                           </td>
-                          <td className="px-4 py-2.5 text-slate-800">
+                          <td className="px-4 py-3 tabular-nums text-ink-soft">
                             {statsA.peakRps} / {statsA.avgRps} rps (
                             {statsA.peakToAvgRatio}x)
                           </td>
-                          <td className="pl-4 py-2.5 text-slate-800">
+                          <td className="pl-4 py-3 tabular-nums text-ink-soft">
                             {statsB.peakRps} / {statsB.avgRps} rps (
                             {statsB.peakToAvgRatio}x)
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-2.5 pr-4 font-medium text-slate-600">
+                          <td className="py-3 pr-4 font-medium text-muted">
                             Storage / Data-Out (GB)
                           </td>
-                          <td className="px-4 py-2.5 text-slate-800">
+                          <td className="px-4 py-3 tabular-nums text-ink-soft">
                             {scenarioA.workload.storageGB} GB /{" "}
                             {scenarioA.workload.dataOutGB} GB
                           </td>
-                          <td className="pl-4 py-2.5 text-slate-800">
+                          <td className="pl-4 py-3 tabular-nums text-ink-soft">
                             {scenarioB.workload.storageGB} GB /{" "}
                             {scenarioB.workload.dataOutGB} GB
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-2.5 pr-4 font-medium text-slate-600">
+                          <td className="py-3 pr-4 font-medium text-muted">
                             OS Control / Data On Campus
                           </td>
-                          <td className="px-4 py-2.5 text-slate-800">
+                          <td className="px-4 py-3 text-ink-soft">
                             {scenarioA.workload.needsOsControl ? "Yes" : "No"} /{" "}
                             {scenarioA.workload.dataOnCampus ? "Yes" : "No"}
                           </td>
-                          <td className="pl-4 py-2.5 text-slate-800">
+                          <td className="pl-4 py-3 text-ink-soft">
                             {scenarioB.workload.needsOsControl ? "Yes" : "No"} /{" "}
                             {scenarioB.workload.dataOnCampus ? "Yes" : "No"}
                           </td>
@@ -252,46 +222,46 @@ export default async function ComparePage({
                 </section>
 
                 {/* 2. Recommendations Side by Side */}
-                <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   {[
-                    { tag: "Scenario A", record: scenarioA, accent: "indigo" },
-                    { tag: "Scenario B", record: scenarioB, accent: "emerald" },
-                  ].map(({ tag, record, accent }) => (
+                    { tag: "Scenario A", record: scenarioA, isAccent: false },
+                    { tag: "Scenario B", record: scenarioB, isAccent: true },
+                  ].map(({ tag, record, isAccent }) => (
                     <div
                       key={record.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                      className="rounded-card bg-surface p-6 shadow-card"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            accent === "indigo"
-                              ? "bg-indigo-50 text-indigo-700"
-                              : "bg-emerald-50 text-emerald-700"
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                            isAccent
+                              ? "bg-peach text-accent"
+                              : "bg-canvas text-ink"
                           }`}
                         >
                           {tag}: {record.name}
                         </span>
                         <Link
                           href={`/scenario/${record.id}`}
-                          className="text-xs font-medium text-indigo-600 hover:underline"
+                          className="text-xs font-bold text-accent hover:underline"
                         >
                           Open detail →
                         </Link>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <span className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white">
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <span className="rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-surface">
                           {record.result.recommendation.serviceModel}
                         </span>
-                        <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
+                        <span className="rounded-full bg-peach px-4 py-1.5 text-xs font-bold text-accent">
                           {record.result.recommendation.deploymentModel}
                         </span>
                       </div>
 
-                      <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
+                      <ul className="mt-4 space-y-1.5 text-xs leading-relaxed text-muted">
                         {record.result.recommendation.reasons.map((r, i) => (
                           <li key={i} className="flex items-start gap-2">
-                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                             <span>{r}</span>
                           </li>
                         ))}
@@ -301,62 +271,66 @@ export default async function ComparePage({
                 </section>
 
                 {/* 3. Cost Table with Per-Row Difference (₹ and %) */}
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-slate-900">
-                      3. 30-Day Monthly Cost Comparison (B − A)
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Negative difference (green) means Scenario B is cheaper
-                      than Scenario A.
-                    </p>
-                  </div>
+                <section className="rounded-card bg-surface p-6 shadow-card sm:p-7">
+                  <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+                    Cost Delta
+                  </span>
+                  <h2 className="mt-2 text-xl font-bold tracking-tight text-ink">
+                    3. 30-Day Monthly Cost Comparison (B − A)
+                  </h2>
+                  <p className="mt-0.5 mb-5 text-xs text-muted">
+                    Negative difference (green) means Scenario B is cheaper than
+                    Scenario A.
+                  </p>
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                          <th className="py-2.5 pr-4 font-semibold">Option</th>
-                          <th className="px-3 py-2.5 text-right font-semibold text-indigo-700">
+                        <tr className="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
+                          <th className="py-3 pr-4 font-semibold">Option</th>
+                          <th className="px-3 py-3 text-right font-semibold text-ink">
                             A: {scenarioA.name}
                           </th>
-                          <th className="px-3 py-2.5 text-right font-semibold text-emerald-700">
+                          <th className="px-3 py-3 text-right font-semibold text-accent">
                             B: {scenarioB.name}
                           </th>
-                          <th className="px-3 py-2.5 text-right font-semibold">
+                          <th className="px-3 py-3 text-right font-semibold">
                             Diff (₹)
                           </th>
-                          <th className="pl-3 py-2.5 text-right font-semibold">
+                          <th className="pl-3 py-3 text-right font-semibold">
                             Diff (%)
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-line">
                         {costRows.map((row) => {
                           const deltaColor =
                             row.diffInr < 0
-                              ? "text-emerald-700"
+                              ? "text-success"
                               : row.diffInr > 0
-                              ? "text-rose-700"
-                              : "text-slate-500";
+                              ? "text-danger"
+                              : "text-muted";
                           return (
-                            <tr key={row.id} className="hover:bg-slate-50/60">
-                              <td className="py-3 pr-4 font-semibold text-slate-900">
+                            <tr
+                              key={row.id}
+                              className="transition hover:bg-surface-alt"
+                            >
+                              <td className="py-3.5 pr-4 font-bold text-ink">
                                 {row.label}
                               </td>
-                              <td className="px-3 py-3 text-right text-slate-700">
+                              <td className="px-3 py-3.5 text-right tabular-nums text-ink-soft">
                                 {formatInr(row.totalA)}
                               </td>
-                              <td className="px-3 py-3 text-right text-slate-700">
+                              <td className="px-3 py-3.5 text-right tabular-nums text-ink-soft">
                                 {formatInr(row.totalB)}
                               </td>
                               <td
-                                className={`px-3 py-3 text-right font-semibold ${deltaColor}`}
+                                className={`px-3 py-3.5 text-right font-bold tabular-nums ${deltaColor}`}
                               >
                                 {formatSignedInr(row.diffInr)}
                               </td>
                               <td
-                                className={`pl-3 py-3 text-right font-semibold ${deltaColor}`}
+                                className={`pl-3 py-3.5 text-right font-bold tabular-nums ${deltaColor}`}
                               >
                                 {formatSignedPct(row.diffPct)}
                               </td>
@@ -369,7 +343,7 @@ export default async function ComparePage({
                 </section>
 
                 {/* 4. Elasticity Summaries Side by Side */}
-                <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   {[
                     { tag: "Scenario A", record: scenarioA },
                     { tag: "Scenario B", record: scenarioB },
@@ -378,56 +352,57 @@ export default async function ComparePage({
                     return (
                       <div
                         key={record.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                        className="rounded-card bg-surface p-6 shadow-card"
                       >
-                        <h3 className="text-sm font-semibold text-slate-900">
-                          Elasticity Summary — {tag}: {record.name}
+                        <h3 className="text-base font-bold text-ink">
+                          Elasticity — {tag}: {record.name}
                         </h3>
-                        <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                          <div className="rounded-lg bg-slate-50 p-3">
-                            <dt className="text-slate-500">
-                              Over-Provisioning Waste
+                        <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                          <div className="rounded-inner bg-canvas p-3.5">
+                            <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                              Waste %
                             </dt>
-                            <dd className="mt-1 text-lg font-bold text-slate-900">
+                            <dd className="mt-1 text-2xl font-extrabold tabular-nums text-ink">
                               {el.overProvisioningWastePct}%
                             </dd>
                           </div>
-                          <div className="rounded-lg bg-emerald-50/70 p-3">
-                            <dt className="text-emerald-700">Money Saved</dt>
-                            <dd className="mt-1 text-lg font-bold text-emerald-800">
-                              {formatInr(el.moneySaved)}/day
+                          <div className="rounded-inner bg-peach/70 p-3.5">
+                            <dt className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                              Money Saved
+                            </dt>
+                            <dd className="mt-1 text-2xl font-extrabold tabular-nums text-accent">
+                              {formatInr(el.moneySaved)}/d
                             </dd>
-                            <div className="text-[11px] text-emerald-700">
+                            <div className="text-[11px] font-medium text-ink-soft">
                               {formatInr(
                                 el.moneySaved * SCALING_PARAMS.daysPerMonth
                               )}
                               /mo
                             </div>
                           </div>
-                          <div className="rounded-lg bg-slate-50 p-3">
-                            <dt className="text-slate-500">
-                              Fixed vs Elastic Inst-Hours
+                          <div className="rounded-inner bg-canvas p-3.5">
+                            <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                              Fixed vs Elastic
                             </dt>
-                            <dd className="mt-1 text-sm font-semibold text-slate-900">
+                            <dd className="mt-1 text-sm font-bold tabular-nums text-ink">
                               {el.fixedInstanceHours} fixed ·{" "}
-                              {el.elasticInstanceHours} elastic (peak {el.fixed}
-                              )
+                              {el.elasticInstanceHours} elastic
                             </dd>
                           </div>
-                          <div className="rounded-lg bg-slate-50 p-3">
-                            <dt className="text-slate-500">
-                              SLA Breach Hours ({el.breachHours.length})
+                          <div className="rounded-inner bg-canvas p-3.5">
+                            <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                              SLA Breaches ({el.breachHours.length})
                             </dt>
-                            <dd className="mt-1 flex flex-wrap gap-1">
+                            <dd className="mt-1.5 flex flex-wrap gap-1">
                               {el.breachHours.length === 0 ? (
-                                <span className="font-semibold text-emerald-700">
-                                  None (0 breaches)
+                                <span className="font-bold text-success">
+                                  None (0)
                                 </span>
                               ) : (
                                 el.breachHours.map((h) => (
                                   <span
                                     key={h}
-                                    className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                                    className="rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-surface"
                                   >
                                     {formatHour(h)}
                                   </span>

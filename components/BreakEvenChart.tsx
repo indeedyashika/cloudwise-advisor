@@ -4,9 +4,8 @@
  * ============================================================================
  * CloudWise — 48-Month Break-Even Line Chart (/components/BreakEvenChart.tsx)
  * ============================================================================
- * Plots cumulative 1..48 month spend for On-Premises (up-front hardware CapEx +
- * monthly OpEx + storage + transfer) against the cheapest cloud option, with
- * a clear break-even sentence and reference line.
+ * Restyled with 28px white cards, peach/orange accents, and `var(--cw-*)`
+ * CSS variables for all Recharts SVG strokes and labels.
  */
 
 import {
@@ -20,6 +19,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Card } from "@/components/ui";
 import type { BreakEvenResult } from "@/lib/breakeven";
 import { formatInr } from "@/lib/format";
 
@@ -42,29 +42,30 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
   const breaksEven = breakEven.breakEvenMonth !== null;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            48-Month On-Prem vs. Cheapest Cloud Break-Even
-          </h2>
-          <p className="text-xs text-slate-500">
-            Cumulative spend comparing On-Premises ({breakEven.onPremServers}{" "}
-            server{breakEven.onPremServers === 1 ? "" : "s"}:{" "}
-            {formatInr(breakEven.onPremUpfrontInr)} up-front +{" "}
-            {formatInr(breakEven.onPremMonthlyRecurringInr)}/mo) vs.{" "}
-            {breakEven.cheapestCloudLabel} (
-            {formatInr(breakEven.cheapestCloudMonthlyInr)}/mo).
-          </p>
-        </div>
+    <Card>
+      <div className="mb-4">
+        <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+          48-Month TCO
+        </span>
+        <h2 className="mt-2 text-xl font-bold tracking-tight text-ink">
+          On-Prem vs. Cheapest Cloud Break-Even
+        </h2>
+        <p className="mt-0.5 text-xs text-muted">
+          Cumulative spend comparing On-Premises ({breakEven.onPremServers}{" "}
+          server{breakEven.onPremServers === 1 ? "" : "s"}:{" "}
+          {formatInr(breakEven.onPremUpfrontInr)} up-front +{" "}
+          {formatInr(breakEven.onPremMonthlyRecurringInr)}/mo) vs.{" "}
+          {breakEven.cheapestCloudLabel} (
+          {formatInr(breakEven.cheapestCloudMonthlyInr)}/mo).
+        </p>
       </div>
 
-      {/* Break-Even Outcome Sentence */}
+      {/* Break-Even Outcome Callout */}
       <div
-        className={`mb-5 rounded-xl border px-4 py-3 text-sm font-semibold ${
+        className={`mb-5 rounded-inner px-4 py-3 text-sm font-bold ${
           breaksEven
-            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : "border-amber-200 bg-amber-50 text-amber-900"
+            ? "bg-success-tint text-success"
+            : "bg-peach text-accent"
         }`}
       >
         {breakEven.summarySentence}
@@ -77,15 +78,23 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
             data={breakEven.points}
             margin={{ top: 12, right: 20, left: 8, bottom: 4 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--cw-line)"
+              vertical={false}
+            />
             <XAxis
               dataKey="month"
-              tick={{ fontSize: 11, fill: "#64748b" }}
+              tick={{ fontSize: 11, fill: "var(--cw-muted)" }}
+              axisLine={{ stroke: "var(--cw-line)" }}
+              tickLine={false}
               tickFormatter={(m) => `M${m}`}
               interval={5}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: "#64748b" }}
+              tick={{ fontSize: 11, fill: "var(--cw-muted)" }}
+              axisLine={false}
+              tickLine={false}
               tickFormatter={formatAxisInr}
               width={64}
             />
@@ -96,8 +105,9 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
               ]}
               labelFormatter={(m) => `Month ${m}`}
               contentStyle={{
-                borderRadius: "10px",
-                borderColor: "#cbd5e1",
+                borderRadius: "16px",
+                borderColor: "var(--cw-line)",
+                backgroundColor: "var(--cw-surface)",
                 fontSize: "12px",
               }}
             />
@@ -106,13 +116,13 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
             {breakEven.breakEvenMonth !== null && (
               <ReferenceLine
                 x={breakEven.breakEvenMonth}
-                stroke="#059669"
+                stroke="var(--cw-success)"
                 strokeDasharray="5 5"
                 strokeWidth={2}
                 label={{
                   value: `Break-even (M${breakEven.breakEvenMonth})`,
                   position: "insideTopRight",
-                  fill: "#047857",
+                  fill: "var(--cw-success)",
                   fontSize: 11,
                 }}
               />
@@ -122,7 +132,7 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
               type="monotone"
               dataKey="onPremCumulative"
               name="On-Premises Cumulative"
-              stroke="#0f172a"
+              stroke="var(--cw-ink)"
               strokeWidth={2.5}
               dot={false}
             />
@@ -130,13 +140,13 @@ export default function BreakEvenChart({ breakEven }: BreakEvenChartProps) {
               type="monotone"
               dataKey="cloudCumulative"
               name={`${breakEven.cheapestCloudLabel} Cumulative`}
-              stroke="#4f46e5"
+              stroke="var(--cw-accent)"
               strokeWidth={2.5}
               dot={false}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
-    </section>
+    </Card>
   );
 }

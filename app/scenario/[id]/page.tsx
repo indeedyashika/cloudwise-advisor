@@ -2,14 +2,11 @@
  * ============================================================================
  * CloudWise — Saved Scenario Detail Page (/app/scenario/[id]/page.tsx)
  * ============================================================================
- * Fetches a saved scenario by UUID from Neon Postgres and renders the full
- * saved recommendation, 30-day cost table, and 24-hour elasticity chart.
- * Triggers Next.js `notFound()` (rendering `./not-found.tsx`) on missing or
- * invalid UUIDs.
  */
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AppHeader from "@/components/AppHeader";
 import BreakEvenChart from "@/components/BreakEvenChart";
 import CostComparisonTable from "@/components/CostComparisonTable";
 import ElasticityChart from "@/components/ElasticityChart";
@@ -30,30 +27,31 @@ export default async function SavedScenarioDetailPage({
 }: {
   params: { id: string };
 }) {
-  // Invalid UUID always triggers our friendly 404 page.
   if (!isValidUuid(params.id)) {
     notFound();
   }
 
-  // Missing DATABASE_URL shows a clear setup message instead of a misleading 404.
   if (!isDatabaseConfigured()) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-lg font-bold text-amber-900">
-            Database Not Configured
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Set <code className="rounded bg-slate-100 px-1">DATABASE_URL</code>{" "}
-            in your environment to load saved scenarios from Neon Postgres.
-          </p>
-          <Link
-            href="/"
-            className="mt-5 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            ← Back to Advisor
-          </Link>
-        </div>
+      <div className="pb-10">
+        <AppHeader />
+        <main className="mx-auto max-w-lg px-5 pt-12">
+          <div className="rounded-card bg-surface p-8 text-center shadow-card">
+            <h1 className="text-lg font-bold text-ink">
+              Database Not Configured
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              Set <code className="rounded bg-canvas px-1.5 py-0.5">DATABASE_URL</code>{" "}
+              in your environment to load saved scenarios from Neon Postgres.
+            </p>
+            <Link
+              href="/"
+              className="mt-6 inline-flex rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-surface"
+            >
+              ← Back to Advisor
+            </Link>
+          </div>
+        </main>
       </div>
     );
   }
@@ -63,30 +61,33 @@ export default async function SavedScenarioDetailPage({
     scenario = await getScenarioById(params.id);
   } catch {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-lg font-bold text-rose-800">
-            Database Temporarily Unavailable
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            CloudWise could not reach Neon Postgres right now. Please try again
-            in a moment or run a new stateless estimate.
-          </p>
-          <div className="mt-5 flex justify-center gap-2">
-            <Link
-              href="/scenarios"
-              className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Saved Scenarios
-            </Link>
-            <Link
-              href="/"
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              Back to Advisor
-            </Link>
+      <div className="pb-10">
+        <AppHeader />
+        <main className="mx-auto max-w-lg px-5 pt-12">
+          <div className="rounded-card bg-surface p-8 text-center shadow-card">
+            <h1 className="text-lg font-bold text-danger">
+              Database Temporarily Unavailable
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              CloudWise could not reach Neon Postgres right now. Please try
+              again in a moment or run a new stateless estimate.
+            </p>
+            <div className="mt-6 flex justify-center gap-2">
+              <Link
+                href="/scenarios"
+                className="rounded-full bg-canvas px-4 py-2 text-xs font-bold text-ink"
+              >
+                Saved Scenarios
+              </Link>
+              <Link
+                href="/"
+                className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-surface"
+              >
+                Back to Advisor
+              </Link>
+            </div>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -103,91 +104,74 @@ export default async function SavedScenarioDetailPage({
     result.mixedIaaS ?? calculateOptimalMixedIaaS(workload, result.costs);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              {scenario.name}
-            </h1>
-            <p className="text-xs text-slate-500">
-              Saved on {new Date(scenario.createdAt).toLocaleString("en-IN")} ·
-              ID:{" "}
-              <code className="font-mono text-[11px] text-slate-600">
-                {scenario.id}
-              </code>
-            </p>
-          </div>
-          <nav className="flex flex-wrap items-center gap-2">
-            <ExportPdfButton
-              scenario={scenario}
-              breakEven={breakEven}
-              mixedIaaS={mixedIaaS}
-            />
-            <Link
-              href="/scenarios"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              ← All Scenarios
-            </Link>
-            <Link
-              href="/"
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              New Estimate
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="pb-10">
+      <AppHeader
+        title={scenario.name}
+        subtitle={`Saved ${new Date(scenario.createdAt).toLocaleString("en-IN")}`}
+        rightSlot={
+          <ExportPdfButton
+            scenario={scenario}
+            breakEven={breakEven}
+            mixedIaaS={mixedIaaS}
+          />
+        }
+      />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-5 pt-4 sm:px-8">
         {/* Workload Inputs Summary */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Saved Workload Parameters
-          </h2>
-          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-lg bg-slate-50 p-2.5">
-              <div className="text-slate-500">Users</div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
+        <section className="rounded-card bg-surface p-6 shadow-card">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
+              Saved Workload Parameters
+            </h2>
+            <span className="font-mono text-[11px] text-subtle">
+              ID: {scenario.id}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded-inner bg-canvas p-3.5">
+              <div className="text-[11px] font-medium text-muted">Users</div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-ink">
                 {workload.users.toLocaleString("en-IN")}
               </div>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2.5">
-              <div className="text-slate-500">Peak RPS</div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
-                {peakRps} rps
+            <div className="rounded-inner bg-canvas p-3.5">
+              <div className="text-[11px] font-medium text-muted">Peak RPS</div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-accent">
+                {peakRps}
               </div>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2.5">
-              <div className="text-slate-500">Storage</div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
+            <div className="rounded-inner bg-canvas p-3.5">
+              <div className="text-[11px] font-medium text-muted">Storage</div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-ink">
                 {workload.storageGB} GB
               </div>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2.5">
-              <div className="text-slate-500">Data-Out</div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
+            <div className="rounded-inner bg-canvas p-3.5">
+              <div className="text-[11px] font-medium text-muted">Data-Out</div>
+              <div className="mt-1 text-xl font-extrabold tabular-nums text-ink">
                 {workload.dataOutGB} GB
               </div>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2.5">
-              <div className="text-slate-500">OS Control</div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
+            <div className="rounded-inner bg-canvas p-3.5">
+              <div className="text-[11px] font-medium text-muted">
+                OS Control
+              </div>
+              <div className="mt-1 text-xl font-extrabold text-ink">
                 {workload.needsOsControl ? "Yes" : "No"}
               </div>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2.5">
-              <div className="text-slate-500">Data On Campus</div>
-              <div className="mt-0.5 text-sm font-bold text-slate-900">
+            <div className="rounded-inner bg-canvas p-3.5">
+              <div className="text-[11px] font-medium text-muted">
+                On Campus
+              </div>
+              <div className="mt-1 text-xl font-extrabold text-ink">
                 {workload.dataOnCampus ? "Yes" : "No"}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Full Saved Analysis */}
         <RecommendationBanner recommendation={result.recommendation} />
         <CostComparisonTable costs={result.costs} mixedIaaS={mixedIaaS} />
         <ElasticityChart

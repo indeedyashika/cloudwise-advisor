@@ -4,8 +4,6 @@
  * ============================================================================
  * CloudWise — Export PDF Button (/components/ExportPdfButton.tsx)
  * ============================================================================
- * Client-side trigger that invokes `exportScenarioPdf()` from `/lib/pdfReport.ts`
- * so PDF generation runs completely in the browser with zero server disk use.
  */
 
 import type { BreakEvenResult } from "@/lib/breakeven";
@@ -28,7 +26,7 @@ export default function ExportPdfButton({
     <button
       type="button"
       onClick={() => exportScenarioPdf(scenario, breakEven, mixedIaaS)}
-      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+      className="rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
     >
       Export PDF
     </button>

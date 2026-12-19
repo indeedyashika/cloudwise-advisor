@@ -2,14 +2,12 @@
 
 /**
  * ============================================================================
- * CloudWise — Recommendation Banner (/components/RecommendationBanner.tsx)
+ * CloudWise — Recommendation Hero Card (/components/RecommendationBanner.tsx)
  * ============================================================================
- * Displays the pure rule-based recommendation from `/lib/recommend.ts`:
- *   - Recommended Service Model (IaaS / PaaS / SaaS)
- *   - Recommended Deployment Model (Public / Private / Hybrid / Community)
- *   - Input-specific reasons explaining why each model was chosen
+ * Built with the reusable `<GradientCard>` primitive.
  */
 
+import { GradientCard } from "@/components/ui";
 import type { RecommendationResult } from "@/lib/recommend";
 
 interface RecommendationBannerProps {
@@ -20,26 +18,28 @@ export default function RecommendationBanner({
   recommendation,
 }: RecommendationBannerProps) {
   return (
-    <section className="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 p-6 text-white shadow-md">
+    <GradientCard>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-100">
-            Architecture Recommendation
+          <span className="inline-flex items-center rounded-full bg-surface/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-surface">
+            Recommended Architecture
           </span>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <div className="rounded-xl bg-white/10 px-4 py-2.5 backdrop-blur-sm">
-              <div className="text-[11px] uppercase tracking-wide text-indigo-200">
+
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <div className="rounded-inner bg-surface/15 px-5 py-3 backdrop-blur-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-surface/80">
                 Service Model
               </div>
-              <div className="text-2xl font-extrabold">
+              <div className="mt-0.5 text-3xl font-extrabold tracking-tight">
                 {recommendation.serviceModel}
               </div>
             </div>
-            <div className="rounded-xl bg-white/10 px-4 py-2.5 backdrop-blur-sm">
-              <div className="text-[11px] uppercase tracking-wide text-indigo-200">
+
+            <div className="rounded-inner bg-surface/15 px-5 py-3 backdrop-blur-sm">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-surface/80">
                 Deployment Model
               </div>
-              <div className="text-2xl font-extrabold">
+              <div className="mt-0.5 text-3xl font-extrabold tracking-tight">
                 {recommendation.deploymentModel}
               </div>
             </div>
@@ -48,19 +48,19 @@ export default function RecommendationBanner({
       </div>
 
       {/* Input-Driven Reasons */}
-      <div className="mt-4 rounded-xl bg-black/20 p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-200">
+      <div className="mt-5 rounded-inner bg-ink/15 p-4 backdrop-blur-sm">
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-surface/85">
           Why CloudWise Recommended This
         </h3>
-        <ul className="mt-2 space-y-1.5 text-sm text-white/95">
+        <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-surface">
           {recommendation.reasons.map((reason, idx) => (
-            <li key={idx} className="flex items-start gap-2">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+            <li key={idx} className="flex items-start gap-2.5">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-surface" />
               <span>{reason}</span>
             </li>
           ))}
         </ul>
       </div>
-    </section>
+    </GradientCard>
   );
 }
