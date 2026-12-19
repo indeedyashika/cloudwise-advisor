@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import ExportPdfButton from "@/components/ExportPdfButton";
 import ResultsGrid from "@/components/ResultsGrid";
+import { Card, EmptyIllustration } from "@/components/ui";
 import { calculateBreakEven } from "@/lib/breakeven";
 import {
   getScenarioById,
@@ -33,8 +34,9 @@ export default async function SavedScenarioDetailPage({
       <div className="pb-10">
         <AppHeader />
         <main className="mx-auto max-w-lg px-5 pt-12">
-          <div className="rounded-card bg-surface p-8 text-center shadow-card">
-            <h1 className="text-lg font-bold text-ink">
+          <Card className="text-center">
+            <EmptyIllustration variant="empty" />
+            <h1 className="mt-4 text-lg font-extrabold text-ink">
               Database Not Configured
             </h1>
             <p className="mt-2 text-sm text-muted">
@@ -47,7 +49,7 @@ export default async function SavedScenarioDetailPage({
             >
               ← Back to Advisor
             </Link>
-          </div>
+          </Card>
         </main>
       </div>
     );

@@ -1,11 +1,15 @@
 /**
  * ============================================================================
- * CloudWise — Saved Scenarios List Page (/app/scenarios/page.tsx)
+ * CloudWise — Saved Scenarios Card Grid (/app/scenarios/page.tsx)
  * ============================================================================
+ * Renders saved Neon Postgres scenarios as a responsive card grid (each with
+ * name, date, and cheapest option pill), plus a geometric SVG empty state.
  */
 
 import Link from "next/link";
 import AppHeader from "@/components/AppHeader";
+import { Card, EmptyIllustration } from "@/components/ui";
+import { RATE_CARD } from "@/config/params";
 import {
   isDatabaseConfigured,
   listScenarios,
@@ -15,17 +19,33 @@ import { formatInr } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-function getCheapestTotal(scenario: ScenarioRecord): number {
+function getCheapestSummary(scenario: ScenarioRecord): {
+  label: string;
+  total: number;
+} {
   const { costs, mixedIaaS } = scenario.result;
-  const totals = [
-    costs.onDemandIaaS.total,
-    costs.reservedIaaS.total,
-    costs.paas.total,
-    costs.saas.total,
-    costs.onPrem.total,
+  const candidates = [
+    {
+      label: `On-Demand (${RATE_CARD.vm[costs.onDemandIaaS.vmSize].label})`,
+      total: costs.onDemandIaaS.total,
+    },
+    {
+      label: `Reserved (${RATE_CARD.vm[costs.reservedIaaS.vmSize].label})`,
+      total: costs.reservedIaaS.total,
+    },
+    { label: "PaaS", total: costs.paas.total },
+    { label: "SaaS", total: costs.saas.total },
+    { label: "On-Premises", total: costs.onPrem.total },
   ];
-  if (mixedIaaS) totals.push(mixedIaaS.total);
-  return Math.min(...totals);
+  if (mixedIaaS) {
+    candidates.push({
+      label: `Mixed IaaS (${mixedIaaS.reservedCount} Res)`,
+      total: mixedIaaS.total,
+    });
+  }
+  return candidates.reduce((best, curr) =>
+    curr.total < best.total ? curr : best
+  );
 }
 
 export default async function ScenariosListPage() {
@@ -44,128 +64,124 @@ export default async function ScenariosListPage() {
   return (
     <div className="pb-10">
       <AppHeader
-        title="CloudWise"
-        subtitle="Saved scenarios persisted in Neon Postgres"
+        title="Saved Scenarios"
+        subtitle="Persisted workload estimates in Neon Postgres with shareable report links."
       />
 
-      <main className="mx-auto max-w-6xl px-5 pt-4 sm:px-8">
+      <main className="mx-auto max-w-6xl px-5 pt-6 sm:px-8">
         {!dbConfigured ? (
-          <section className="rounded-card bg-peach p-7 shadow-card">
-            <h1 className="text-lg font-bold text-ink">
+          <Card className="mx-auto max-w-lg text-center">
+            <EmptyIllustration variant="empty" />
+            <h2 className="mt-4 text-lg font-extrabold text-ink">
               Neon Postgres Not Configured Yet
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-soft">
+            </h2>
+            <p className="mt-2 text-sm text-muted">
               Set{" "}
-              <code className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-xs text-accent">
+              <code className="rounded-md bg-canvas px-1.5 py-0.5 font-mono text-xs text-accent">
                 DATABASE_URL
               </code>{" "}
               in <code className="font-mono text-xs">.env.local</code> (or
-              Vercel Environment Variables) to save and view scenarios.
-            </p>
-          </section>
-        ) : loadError ? (
-          <section className="rounded-card bg-danger-tint p-7 text-sm font-semibold text-danger shadow-card">
-            {loadError}
-          </section>
-        ) : scenarios.length === 0 ? (
-          <section className="rounded-card bg-surface p-10 text-center shadow-card">
-            <h1 className="text-lg font-bold text-ink">
-              No saved scenarios yet
-            </h1>
-            <p className="mt-1.5 text-xs text-muted">
-              Run an estimate on the Advisor page and click{" "}
-              <strong>Save Scenario</strong> to store it in Neon Postgres.
+              Vercel Environment Variables) to save and browse scenarios.
             </p>
             <Link
               href="/"
-              className="mt-5 inline-flex rounded-full bg-gradient-to-r from-accent to-accent-light px-6 py-2.5 text-xs font-bold text-surface shadow-accent"
+              className="mt-6 inline-flex rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-surface"
+            >
+              Back to Advisor
+            </Link>
+          </Card>
+        ) : loadError ? (
+          <Card className="bg-danger-tint text-center">
+            <p className="text-sm font-bold text-danger">{loadError}</p>
+          </Card>
+        ) : scenarios.length === 0 ? (
+          <Card className="mx-auto max-w-lg text-center">
+            <EmptyIllustration variant="empty" />
+            <h2 className="mt-4 text-lg font-extrabold text-ink">
+              No saved scenarios yet
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Run an estimate on the Advisor page and click{" "}
+              <strong>Save scenario</strong> to store it here for sharing and
+              side-by-side comparison.
+            </p>
+            <Link
+              href="/"
+              className="mt-6 inline-flex rounded-full bg-gradient-to-r from-accent to-accent-light px-6 py-2.5 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
             >
               Create First Estimate
             </Link>
-          </section>
+          </Card>
         ) : (
-          <section className="rounded-card bg-surface p-6 shadow-card sm:p-7">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="inline-block rounded-full bg-peach px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
-                  Neon Postgres
-                </span>
-                <h1 className="mt-2 text-xl font-bold tracking-tight text-ink">
-                  Saved Scenarios ({scenarios.length})
-                </h1>
-              </div>
-              <Link
-                href="/"
-                className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-surface transition hover:bg-ink-soft"
-              >
-                + New Estimate
-              </Link>
-            </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {scenarios.map((item) => {
+              const cheapest = getCheapestSummary(item);
+              const peakRps = Math.max(...item.workload.hourlyRps, 0);
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-line text-[11px] uppercase tracking-wider text-subtle">
-                    <th className="py-3 pr-4 font-semibold">Scenario Name</th>
-                    <th className="px-4 py-3 font-semibold">Recommendation</th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Cheapest / mo
-                    </th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Users
-                    </th>
-                    <th className="px-4 py-3 font-semibold">Saved</th>
-                    <th className="pl-4 py-3 text-right font-semibold">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {scenarios.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="transition hover:bg-surface-alt"
+              return (
+                <Card
+                  key={item.id}
+                  className="flex flex-col justify-between p-6 transition hover:-translate-y-0.5"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="rounded-full bg-peach px-3 py-1 text-[11px] font-bold text-accent">
+                        {cheapest.label}
+                      </span>
+                      <span className="text-[11px] font-medium text-subtle">
+                        {new Date(item.createdAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/scenario/${item.id}`}
+                      className="mt-4 block text-lg font-extrabold tracking-tight text-ink hover:text-accent"
                     >
-                      <td className="py-3.5 pr-4">
-                        <Link
-                          href={`/scenario/${item.id}`}
-                          className="font-bold text-ink hover:text-accent"
-                        >
-                          {item.name}
-                        </Link>
-                        <div className="font-mono text-[11px] text-subtle">
-                          {item.id}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        <span className="rounded-full bg-peach px-3 py-1 font-bold text-accent">
-                          {item.result.recommendation.serviceModel} ·{" "}
-                          {item.result.recommendation.deploymentModel}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right text-base font-extrabold tabular-nums text-ink">
-                        {formatInr(getCheapestTotal(item))}
-                      </td>
-                      <td className="px-4 py-3.5 text-right tabular-nums text-muted">
-                        {item.workload.users.toLocaleString("en-IN")}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-muted">
-                        {new Date(item.createdAt).toLocaleString("en-IN")}
-                      </td>
-                      <td className="pl-4 py-3.5 text-right">
-                        <Link
-                          href={`/scenario/${item.id}`}
-                          className="rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-surface transition hover:bg-accent"
-                        >
-                          View →
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                      {item.name}
+                    </Link>
+
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span className="text-3xl font-extrabold tabular-nums text-ink">
+                        {formatInr(cheapest.total)}
+                      </span>
+                      <span className="text-xs font-semibold text-muted">
+                        /month
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                      <span className="rounded-full bg-canvas px-2.5 py-0.5 font-semibold text-ink-soft">
+                        {item.result.recommendation.serviceModel} ·{" "}
+                        {item.result.recommendation.deploymentModel}
+                      </span>
+                      <span className="rounded-full bg-canvas px-2.5 py-0.5 font-semibold tabular-nums text-muted">
+                        {item.workload.users.toLocaleString("en-IN")} users
+                      </span>
+                      <span className="rounded-full bg-canvas px-2.5 py-0.5 font-semibold tabular-nums text-muted">
+                        {peakRps} peak rps
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+                    <span className="font-mono text-[11px] text-subtle">
+                      {item.id.slice(0, 8)}
+                    </span>
+                    <Link
+                      href={`/scenario/${item.id}`}
+                      className="rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-surface transition hover:bg-accent"
+                    >
+                      Open report →
+                    </Link>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
         )}
       </main>
     </div>
