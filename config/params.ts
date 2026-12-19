@@ -15,8 +15,11 @@
 
 export const APP_META = {
   /** Submission metadata returned by GET /api/health (and /health rewrite). */
-  rollNo: "2300320100147",
+  studentName: "Yashika Nayak",
+  className: "CSE - 35",
+  rollNo: "2500320101354",
   problem: 2,
+  liveUrl: "https://cloudwise-advisor.vercel.app",
   commitShaLength: 7,
   localCommitFallback: "local",
 } as const;

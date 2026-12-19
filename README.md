@@ -3,8 +3,9 @@
 ## 1. Project Overview
 
 - **Project Name:** CloudWise
-- **Name:** Yashika
-- **Roll No:** `2300320100147`
+- **Name:** Yashika Nayak
+- **Class:** CSE - 35
+- **Roll No:** `2500320101354`
 - **Problem:** `2`
 - **Summary:** Cloud service-model, elasticity, and 30-day cost advisor comparing IaaS, PaaS, SaaS, and on-premises.
 
@@ -140,7 +141,7 @@ Only variable names are committed in [`.env.example`](.env.example):
 #### 1. `GET /health` (rewrite to `GET /api/health`)
 ```json
 {
-  "roll_no": "2300320100147",
+  "roll_no": "2500320101354",
   "problem": 2,
   "commit": "local"
 }
@@ -237,18 +238,18 @@ Returns `400 Bad Request` with `{ "error": "..." }` on invalid, negative, oversi
 
 ## 7. Important Links
 
-- **Live Deployment (Vercel):** `<INSERT_VERCEL_URL>`
-- **Health Endpoint:** `<INSERT_VERCEL_URL>/health`
-- **How We Decide Page:** `<INSERT_VERCEL_URL>/how-we-decide`
-- **Saved Scenarios Page:** `<INSERT_VERCEL_URL>/scenarios`
-- **Compare Scenarios Page:** `<INSERT_VERCEL_URL>/compare`
-- **GitHub Repository:** `https://github.com/indeedyashika/cloudwise-advisor`
+- **Live Deployment (Vercel):** https://cloudwise-advisor.vercel.app/
+- **Health Endpoint:** https://cloudwise-advisor.vercel.app/health
+- **How We Decide Page:** https://cloudwise-advisor.vercel.app/how-we-decide
+- **Saved Scenarios Page:** https://cloudwise-advisor.vercel.app/scenarios
+- **Compare Scenarios Page:** https://cloudwise-advisor.vercel.app/compare
+- **GitHub Repository:** https://github.com/indeedyashika/cloudwise-advisor
 - **Demo Video / Walkthrough:** `<INSERT_DEMO_VIDEO_LINK>`
 
 ---
 
 ## 8. Declaration
 
-I, **Yashika** (`2300320100147`), declare that this CloudWise submission is my own work, and I understand and can explain every file, formula, architectural decision, and test case in this repository.
+I, **Yashika Nayak** (Class: **CSE - 35**, Roll No: `2500320101354`), declare that this CloudWise submission is my own work, and I understand and can explain every file, formula, architectural decision, and test case in this repository.
 
 **AI Tools Used:** Google Antigravity (Gemini) was used as an AI coding assistant for project scaffolding, writing unit tests, UI layout refinement, and documentation formatting. All pricing rules, capacity sizing formulas, edge-case checks, and test expectations were specified, reviewed, and verified by me.
