@@ -72,11 +72,10 @@ export const RATE_CARD = {
     billedHoursPerMonth: 720,
   },
 
-  /** PaaS: managed platform instances that scale one instance per step. */
+  /** PaaS: managed platform instances (per-instance hourly granularity). */
   paas: {
     hourlyRateInr: 6,
     capacityRps: 150,
-    scaleStepInstances: 1,
   },
 
   /** SaaS: per-user monthly subscription (compute & hosting bundled). */

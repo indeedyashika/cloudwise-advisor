@@ -37,7 +37,9 @@ export default function HowWeDecidePage() {
     {
       name: "PaaS (Managed App Platform)",
       rate: `₹${RATE_CARD.paas.hourlyRateInr}/hour`,
-      rule: `${RATE_CARD.paas.capacityRps} rps · scales +${RATE_CARD.paas.scaleStepInstances} instance at a time`,
+      rule: `${RATE_CARD.paas.capacityRps} rps (${Math.round(
+        RATE_CARD.paas.capacityRps * SCALING_PARAMS.targetUtilisation
+      )} rps @ 70%) · scales hourly with ${SCALING_PARAMS.scaleUpDelayHours}h scale-up delay`,
     },
     {
       name: "SaaS (Per-User)",

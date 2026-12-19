@@ -41,11 +41,13 @@ Instances needed = max(minInstances, ceil(rps / (capacity × targetUtilisation))
 | **VM Large** (On-Demand IaaS) | `₹16/hour` | `400 rps` (`280 rps` @ 70%) |
 | **Reserved IaaS** | `40% off` On-Demand | Billed `720 h/month` at peak instance count |
 | **Mixed IaaS** | Reserved baseline (`k`) + On-Demand excess | Searches all VM sizes & breakpoints `k` |
-| **PaaS** | `₹6/hour` | `150 rps` (`105 rps` @ 70%), scales `+1` instance/step |
+| **PaaS** | `₹6/hour` | `150 rps` (`105 rps` @ 70%). Scales hourly using the same formula and 1-hour scale-up delay |
 | **SaaS** | `₹150/user/month` | Storage and transfer out included (`₹0`) |
 | **On-Premises** | `₹2,40,000` over `36 months` + `₹3,000/month` | VM Large equivalent (`400 rps/server`) |
 | **Storage** | `₹2/GB-month` | Applied to IaaS, PaaS, On-Premises |
 | **Transfer Out (Egress)** | `₹5/GB` | Applied to IaaS, PaaS, On-Premises |
+
+Assumption: PaaS follows the same scale-up delay rule as IaaS; the one-instance-at-a-time wording is treated as per-instance granularity.
 
 ---
 

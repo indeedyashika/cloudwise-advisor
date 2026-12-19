@@ -55,8 +55,7 @@ export default function RateCardReference() {
           <dt className="font-bold text-ink">PaaS</dt>
           <dd className="mt-1 text-muted">
             ₹{RATE_CARD.paas.hourlyRateInr}/h · {RATE_CARD.paas.capacityRps} rps
-            · scales +{RATE_CARD.paas.scaleStepInstances} instance/h (delay{" "}
-            {SCALING_PARAMS.scaleUpDelayHours}h)
+            · scales hourly ({SCALING_PARAMS.scaleUpDelayHours}h delay)
           </dd>
         </div>
 
