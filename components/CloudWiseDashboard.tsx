@@ -103,7 +103,7 @@ export default function CloudWiseDashboard() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
 
-  async function handleSubmit() {
+  async function runEstimate(): Promise<AnalysisOutput | null> {
     setApiError(null);
     setSaveError(null);
     setSavedId(null);
@@ -112,7 +112,7 @@ export default function CloudWiseDashboard() {
     setErrors(validation.errors);
 
     if (!validation.isValid || !validation.workload) {
-      return;
+      return null;
     }
 
     setIsSubmitting(true);
@@ -128,27 +128,35 @@ export default function CloudWiseDashboard() {
         setApiError(
           data.error ?? "Estimation failed. Please check your inputs."
         );
-        return;
+        return null;
       }
 
-      setAnalysis({
+      const nextAnalysis: AnalysisOutput = {
         workload: validation.workload,
         recommendation: data.recommendation,
         costs: data.costs,
         elasticity: data.elasticity,
         breakEven: data.breakEven,
         mixedIaaS: data.mixedIaaS,
-      });
+      };
+      setAnalysis(nextAnalysis);
       setActiveElasticity(data.elasticity);
+      return nextAnalysis;
     } catch {
       setApiError("Network error while contacting /api/estimate.");
+      return null;
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleSaveScenario() {
-    if (!analysis) return;
+  async function handleSubmit() {
+    await runEstimate();
+  }
+
+  async function handleSaveScenario(targetAnalysis?: AnalysisOutput | null) {
+    const active = targetAnalysis ?? analysis;
+    if (!active) return;
     setSaveError(null);
     setSavedId(null);
 
@@ -165,7 +173,7 @@ export default function CloudWiseDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: trimmedName,
-          workload: analysis.workload,
+          workload: active.workload,
         }),
       });
       const data = await res.json();
@@ -181,15 +189,13 @@ export default function CloudWiseDashboard() {
     }
   }
 
-  function handleHeaderSaveClick() {
-    if (analysis) {
-      const saveEl = document.getElementById("save-scenario");
-      if (saveEl) {
-        saveEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      void handleSaveScenario();
-    } else {
-      void handleSubmit();
+  async function handleHeaderSaveClick() {
+    const current = analysis ?? (await runEstimate());
+    if (!current) return;
+    await handleSaveScenario(current);
+    const saveEl = document.getElementById("save-scenario");
+    if (saveEl) {
+      saveEl.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
 
@@ -205,6 +211,7 @@ export default function CloudWiseDashboard() {
         title="CloudWise Advisor"
         subtitle="Configure your 24-hour workload to compare IaaS, PaaS, SaaS, On-Premises & Mixed plans."
         onSaveClick={handleHeaderSaveClick}
+        isSaving={isSaving}
       />
 
       <main className="mx-auto max-w-6xl space-y-6 px-5 pt-6 sm:px-8">
@@ -263,7 +270,7 @@ export default function CloudWiseDashboard() {
                     </div>
                     <button
                       type="button"
-                      onClick={handleSaveScenario}
+                      onClick={() => void handleSaveScenario()}
                       disabled={isSaving}
                       className="rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-surface transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
                     >

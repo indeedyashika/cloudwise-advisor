@@ -23,6 +23,7 @@ interface AppHeaderProps {
   title?: string;
   subtitle?: string;
   onSaveClick?: () => void;
+  isSaving?: boolean;
   rightSlot?: ReactNode;
 }
 
@@ -37,6 +38,7 @@ export default function AppHeader({
   title = "CloudWise Advisor",
   subtitle = "Compare IaaS, PaaS, SaaS, On-Premises, and Mixed plans with 24-hour elasticity.",
   onSaveClick,
+  isSaving = false,
   rightSlot,
 }: AppHeaderProps) {
   const pathname = usePathname();
@@ -71,10 +73,11 @@ export default function AppHeader({
                 <button
                   type="button"
                   onClick={onSaveClick}
+                  disabled={isSaving}
                   aria-label="Save current CloudWise scenario"
-                  className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
+                  className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Save scenario
+                  {isSaving ? "Saving..." : "Save scenario"}
                 </button>
               ) : (
                 <Link
@@ -120,10 +123,11 @@ export default function AppHeader({
               <button
                 type="button"
                 onClick={onSaveClick}
+                disabled={isSaving}
                 aria-label="Save current CloudWise scenario"
-                className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95"
+                className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-light px-4 py-2 text-xs font-bold text-surface shadow-accent transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Save scenario
+                {isSaving ? "Saving..." : "Save scenario"}
               </button>
             ) : (
               <Link
